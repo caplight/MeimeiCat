@@ -58,7 +58,9 @@ export async function startPet(root: HTMLElement): Promise<void> {
   // 设置：缩放（REQ-SHELL-014）、显示/隐藏（REQ-SHELL-013）
   const pending: PetEvent[] = [];
   let visible = true;
+  let scale = 1;
   const applySettings = (s: SettingsSnapshot) => {
+    scale = s.scale;
     renderer.setScale(s.scale);
     if (s.visible !== visible) {
       visible = s.visible;
@@ -69,13 +71,21 @@ export async function startPet(root: HTMLElement): Promise<void> {
   applySettings(await invoke<SettingsSnapshot>('get_settings'));
   await listen<SettingsSnapshot>('settings-changed', (e) => applySettings(e.payload));
 
+  // 按住鼠标键 = 拖拽，不是抚摸（AC-F3-001-c）。原生拖拽期间收不到 pointerup，
+  // 所以在恢复穿透（光标离开煤煤）时也会复位。
+  let buttonsDown = false;
   app.canvas.addEventListener('pointerdown', (e) => {
-    if (e.button === 0 && !policy.clickThrough) void win.startDragging();
+    if (e.button !== 0 || policy.clickThrough) return;
+    buttonsDown = true;
+    void win.startDragging();
   });
+  for (const type of ['pointerup', 'pointercancel', 'blur'] as const) {
+    window.addEventListener(type, () => (buttonsDown = false));
+  }
 
   app.ticker.add(() => {
     const now = performance.now();
-    const out = brain.tick(now, { pointer: latest, events: pending.splice(0) });
+    const out = brain.tick(now, { pointer: latest, events: pending.splice(0), buttonsDown, scale });
 
     for (const effect of out.effects) {
       if (effect.type !== 'frameCap') continue;
@@ -83,11 +93,12 @@ export async function startPet(root: HTMLElement): Promise<void> {
       if (effect.fps === 0) app.ticker.stop();
       else app.ticker.maxFPS = effect.fps;
     }
-    renderer.apply(out.params);
+    renderer.apply(out.params, out.particles, now);
 
     if (latest) {
       const cmd = policy.update(hitAny(renderer.hitShapes(), toLocal(latest)), now);
       if (cmd !== null) void setClickThrough(cmd).catch(() => undefined);
+      if (cmd === true) buttonsDown = false;
     }
 
     if (import.meta.env.DEV) {

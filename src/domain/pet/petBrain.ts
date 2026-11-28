@@ -1,20 +1,23 @@
 /**
  * PetBrain：每帧的域层编排（PLAN-000 §2、T002-09）。
  *
- *   PointerSample → 是否移动 → PetStateMachine → AttentionModel → lookAtTarget × 状态权重
- *   → 分层跟随 → MousePad → ParamMixer → PetParams
+ *   PointerSample → 是否移动 / 抚摸手势 → PetStateMachine → AttentionModel → lookAtTarget × 状态权重
+ *   → 分层跟随 → MousePad → Petting（覆盖层 + 加法层 + 爱心）→ ParamMixer → PetParams
  *
  * 纯逻辑：时间由调用方传入，随机数通过 Rng 注入，头部几何由渲染器提供（ADR-0004）。
  */
 import { clamp } from '../math';
 import type { Point } from '../hit/hitTest';
 import { displayOf, toLocal, type PointerSample } from '../input/pointer';
+import { StrokeDetector } from '../gesture/stroke';
 import { AttentionModel } from '../motion/attention';
 import { damperStep, type DamperState } from '../motion/damper';
 import { followValues, initialFollow, stepFollow, type FollowState } from '../motion/follower';
 import { lookAtTarget, type HeadGeometry, type LookTarget } from '../motion/lookAt';
 import { composeParams } from '../motion/mixer';
 import { mapToPad } from '../motion/mousePad';
+import { PettingController } from '../motion/petting';
+import { ParticleSystem, type Particle } from '../particles/particles';
 import type { PetParams } from '../params';
 import type { Rng } from '../ports/rng';
 import {
@@ -46,6 +49,10 @@ export interface BrainInput {
   readonly pointer: PointerSample | null;
   /** 其他来源的事件（拖拽、隐藏、抚摸、按键……），由 app 层汇总 */
   readonly events?: ReadonlyArray<PetEvent>;
+  /** 鼠标键是否按下（按住移动是拖拽，不是抚摸：AC-F3-001-c） */
+  readonly buttonsDown?: boolean;
+  /** 当前缩放比例（抚摸手势的轨迹阈值随之缩放） */
+  readonly scale?: number;
 }
 
 export interface BrainOutput {
@@ -54,11 +61,16 @@ export interface BrainOutput {
   readonly effects: ReadonlyArray<Effect>;
   /** 注意力从 wandering 回到 engaged 的那一帧（耳朵一抖） */
   readonly perk: boolean;
+  /** 当前存活的粒子（爱心），坐标为窗口局部逻辑 px */
+  readonly particles: ReadonlyArray<Particle>;
 }
 
 export class PetBrain {
   private state: PetState;
   private readonly attention: AttentionModel;
+  private readonly stroke = new StrokeDetector();
+  private readonly petting: PettingController;
+  private readonly particles = new ParticleSystem();
   private follow: FollowState = initialFollow();
   private mouse: { x: DamperState; y: DamperState } = { x: { x: 0, v: 0 }, y: { x: 0, v: 0 } };
   private mouseTarget: Point = { x: 0, y: 0 };
@@ -66,11 +78,12 @@ export class PetBrain {
   private lastNow: number | null = null;
 
   constructor(
-    rng: Rng,
+    private readonly rng: Rng,
     private readonly headGeometry: () => HeadGeometry,
   ) {
     this.state = initialState(0);
     this.attention = new AttentionModel(rng);
+    this.petting = new PettingController(rng);
   }
 
   get mode(): Mode {
@@ -89,10 +102,21 @@ export class PetBrain {
       this.lastLocal = local;
     }
 
+    const head = this.headGeometry();
+    if (local) {
+      const g = this.stroke.update({
+        now,
+        cursor: local,
+        insideHead: dist(local, head.center) <= head.radius,
+        buttonsDown: input.buttonsDown ?? false,
+        scale: input.scale ?? 1,
+      });
+      if (g.event) events.push({ type: g.event });
+    }
+
     const { state, effects } = step(this.state, events, now);
     this.state = state;
 
-    const head = this.headGeometry();
     const att = local ? this.attention.update(now, local, head.center) : null;
 
     if (state.mode !== 'dragged') {
@@ -116,15 +140,40 @@ export class PetBrain {
       y: damperStep(this.mouse.y, this.mouseTarget.y, MOUSE_HALFLIFE, dt),
     };
 
+    const pet = this.petting.update({
+      now,
+      dt,
+      petting: state.mode === 'petting',
+      cursor: local,
+      head,
+      activeHearts: this.particles.count('heart'),
+    });
+    this.particles.prune(now);
+    if (pet.spawnHeart) {
+      this.particles.spawnHeart(
+        now,
+        { x: head.center.x, y: head.center.y - head.radius },
+        this.rng,
+      );
+    }
+
     const params = composeParams([
       {
         kind: 'override',
         weight: 1,
         values: { ...followValues(this.follow), mouseX: this.mouse.x.x, mouseY: this.mouse.y.x },
       },
+      { kind: 'override', weight: pet.weight, values: pet.values },
+      { kind: 'additive', values: pet.additive },
     ]);
 
-    return { params, mode: state.mode, effects, perk: att?.perk ?? false };
+    return {
+      params,
+      mode: state.mode,
+      effects,
+      perk: att?.perk ?? false,
+      particles: this.particles.active(),
+    };
   }
 }
 

@@ -84,3 +84,47 @@ describe('PetBrain', () => {
     expect(r.mode).toBe('idle');
   });
 });
+
+describe('PetBrain · F3 摸头', () => {
+  /** 在头上左右往复（幅度 20 px、周期 333 ms） */
+  function stroke(brain: PetBrain, fromMs: number, toMs: number, buttonsDown = false) {
+    const outs = [];
+    for (let t = fromMs; t <= toMs; t += 1000 / 60) {
+      const x = head.center.x + 20 * Math.sin((2 * Math.PI * t) / 333);
+      outs.push(brain.tick(t, { pointer: sample(x, head.center.y), buttonsDown }));
+    }
+    return outs;
+  }
+
+  it('AC-F3-001-a / AC-F3-005-a 在头上来回抚摸 → petting：眯眼，700 ms 内冒出第一颗爱心', () => {
+    const brain = new PetBrain(new SeededRng(2), () => head);
+    const outs = stroke(brain, 0, 1500);
+    const startIdx = outs.findIndex((o) => o.mode === 'petting');
+    expect(startIdx).toBeGreaterThan(0);
+    const afterStart = outs.slice(startIdx);
+    expect(afterStart[Math.round(300 / (1000 / 60))]!.params.eyeHappy).toBeGreaterThan(0.8);
+    const firstHeart = afterStart.findIndex((o) => o.particles.length > 0);
+    expect(firstHeart).toBeGreaterThanOrEqual(0);
+    expect(firstHeart * (1000 / 60)).toBeLessThanOrEqual(700);
+  });
+
+  it('爱心从头顶上方生成', () => {
+    const brain = new PetBrain(new SeededRng(2), () => head);
+    const last = stroke(brain, 0, 2000).at(-1)!;
+    expect(last.particles.length).toBeGreaterThan(0);
+    for (const p of last.particles) expect(p.y0).toBeLessThan(head.center.y - head.radius * 0.5);
+  });
+
+  it('AC-F3-001-c 按住鼠标键来回移动不会进入 petting', () => {
+    const brain = new PetBrain(new SeededRng(2), () => head);
+    expect(stroke(brain, 0, 1500, true).some((o) => o.mode === 'petting')).toBe(false);
+  });
+
+  it('REQ-F3-004 停止抚摸后回到 tracking，眯眼消退', () => {
+    const brain = new PetBrain(new SeededRng(2), () => head);
+    stroke(brain, 0, 1500);
+    const still = run(brain, 1517, 2500, sample(head.center.x, head.center.y));
+    expect(still.mode).toBe('tracking');
+    expect(still.params.eyeHappy).toBeLessThan(0.2);
+  });
+});
