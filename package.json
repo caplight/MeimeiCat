@@ -1,0 +1,48 @@
+{
+  "name": "meimei-cat",
+  "private": true,
+  "version": "0.1.0",
+  "description": "煤煤桌宠：Windows / macOS 桌面宠物",
+  "type": "module",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "tauri": "tauri",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "coverage": "vitest run --coverage",
+    "ci:checks": "node --experimental-strip-types --no-warnings tools/ci/run-checks.ts",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm coverage && pnpm ci:checks"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9",
+    "@tauri-apps/cli": "^2",
+    "@types/node": "^22",
+    "@vitest/coverage-v8": "^3",
+    "eslint": "^9",
+    "eslint-config-prettier": "^10",
+    "fast-check": "^4",
+    "prettier": "^3",
+    "typescript": "~5.9",
+    "typescript-eslint": "^8",
+    "vite": "^7",
+    "vitest": "^3"
+  }
+}

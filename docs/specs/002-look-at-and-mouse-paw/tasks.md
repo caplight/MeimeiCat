@@ -2,7 +2,7 @@
 
 > 前置：Phase 0 spike 通过（T001-06）；可以先用占位美术开发（T006-05）。
 
-- [ ] T002-01 [P] `damperExact` 阻尼器：先写属性测试（收敛、不过冲、与帧率无关）再实现
+- [x] T002-01 [P] 阻尼器 `damperStep`（`src/domain/motion/damper.ts`）：属性测试覆盖收敛、不过冲、与帧率无关、输出有限；fast-check 找到并修复了极小半衰期产生 NaN 的问题
 - [ ] T002-02 [P] `softClamp` / `smoothstep` 工具函数和测试
 - [ ] T002-03 `lookAtTarget`：先写 AC-F1-001-a/b、AC-F1-006-a 的表驱动测试再实现
 - [ ] T002-04 分层弹簧组合：先写 AC-F1-002-a 的测试（FakeClock）再实现

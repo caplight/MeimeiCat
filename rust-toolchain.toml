@@ -1,0 +1,5 @@
+# REQ-REL-015：锁定 Rust 工具链，保证本机与 CI 一致
+[toolchain]
+channel = "1.100.1"
+components = ["rustfmt", "clippy"]
+profile = "minimal"

@@ -1,10 +1,10 @@
 # TASKS-007 · 构建、打包与发布
 
 - [x] T007-01 🤖 本机开发环境：rustup、MSVC、Windows SDK 已装到 G 盘（2026-11-28，见 plan §1.1）；pnpm 留到 T007-02 一起配置
-- [ ] T007-02 🤖 脚手架：Tauri 2 + Vite + TS strict + Vitest + fast-check + ESLint/Prettier；`rust-toolchain.toml`、`.nvmrc`
-- [ ] T007-03 🤖 `ci.yml`（checks / rust 矩阵 / build 冒烟）· REQ-REL-001/002
-- [ ] T007-04 [P] 🤖 版本一致性脚本 · REQ-REL-004
-- [ ] T007-05 [P] 🤖 隐私检查脚本和 CSP · REQ-REL-003
+- [x] T007-02 🤖 脚手架：Tauri 2 + Vite 7 + TS 5.9 strict + Vitest 3 + fast-check 4 + ESLint 9/Prettier 3（域层禁止 import 平台和渲染库，禁止直接用 Date、performance、Math.random）；`rust-toolchain.toml`（1.100.1）、`.nvmrc`（22）；pnpm 10
+- [ ] T007-03 🤖 `ci.yml`（checks / rust 矩阵 / build 冒烟）· REQ-REL-001/002 — 🟨 checks 和 Rust 矩阵（fmt、clippy、test）已写好；`tauri build --no-bundle` 冒烟和类型生成的 diff 校验待补
+- [x] T007-04 [P] 🤖 版本一致性脚本 · REQ-REL-004（`tools/ci/checks.ts` 的 `checkVersions`，`pnpm ci:checks`）
+- [x] T007-05 [P] 🤖 隐私检查脚本和 CSP · REQ-REL-003（`checkPrivacy`：Rust 和前端网络依赖黑名单、CSP 不含外部地址、输入模块不记录键值；CSP 已在 `tauri.conf.json` 中设置）
 - [ ] T007-06 🤖 `test-build.yml` · REQ-REL-011
 - [ ] T007-07 🤖 `release.yml` 和 SHA256SUMS · REQ-REL-010
 - [ ] T007-08 🤖 安装指南 `docs/guide/install-macos.md`、`install-windows.md` · REQ-REL-014
