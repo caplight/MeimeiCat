@@ -11,4 +11,4 @@
 - [x] T004-07 AC-F3-005-a：判定只依赖全局光标流，PetBrain 集成测试中不涉及窗口状态
 - [ ] T004-08 回放测试：`replay/petting.json` 的快照
 - [ ] T004-09 [Could] BellyUp 子状态（等美术资产就绪）
-- [ ] T004-10 人工验收和调手感：Windows（Claude）、macOS（👤 需求方）；参数调整记录到 plan
+- [ ] T004-10 人工验收和调手感：Windows ✅（👤「手感不错」，默认参数不调整）；macOS（👤 需求方）待测

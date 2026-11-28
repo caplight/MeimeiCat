@@ -56,10 +56,10 @@
 
 | 需求 | 验收 | 任务 | 测试 | 状态 |
 | --- | --- | --- | --- | --- |
-| REQ-F3-001 | AC-F3-001-a/b/c | T004-02 | `stroke.spec.ts`、`petBrain.spec.ts`（✅）；人工 E1、E2 | 🟨 |
+| REQ-F3-001 | AC-F3-001-a/b/c | T004-02 | `stroke.spec.ts`、`petBrain.spec.ts`（✅）；人工 E1（Windows 🧪）；macOS 待测 | 🟨 |
 | REQ-F3-002 | — | T004-04 | `petting.spec.ts`（✅） | ✅ |
 | REQ-F3-003 | AC-F3-003-a | T004-05 | `petting.spec.ts`、`particles.spec.ts`（✅） | ✅ |
-| REQ-F3-004 | AC-F3-004-a | T004-02 | `stroke.spec.ts`、`petting.spec.ts`（✅）；人工 E3 | 🟨 |
+| REQ-F3-004 | AC-F3-004-a | T004-02 | `stroke.spec.ts`、`petting.spec.ts`（✅）；人工 E3（Windows 🧪）；macOS 待测 | 🟨 |
 | REQ-F3-005 | AC-F3-005-a | T004-07 | `petBrain.spec.ts`（✅）；人工 E4 | 🟨 |
 | REQ-F3-006..008 | — | T004-06、T004-09 | `petState.spec.ts`（✅）；翻肚（Could）未做 | 🟨 |
 
