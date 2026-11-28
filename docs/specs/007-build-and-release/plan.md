@@ -27,6 +27,10 @@ C 盘只剩约 9 GB 空间，所以工具链和缓存都放在 G 盘：
 | Windows SDK 10.0.22621 | `G:\Rust\WindowsKits` | 只装了 `OptionId.DesktopCPPx64`；已注册到 `KitsRoot10` |
 | 安装包、VS 包缓存、日志 | `G:\RustCache\{installers,vs-packages,logs}` | VS 安装用了 `--nocache`，装完会清理包缓存 |
 | 项目构建产物 | 项目内的 `target/`（D 盘） | 不在 C 盘 |
+| npm cache | `G:\RustCache\npm-cache` | `npm config set cache` |
+| npm 全局包 | `G:\RustCache\npm-global` | `npm config set prefix`，并已加入用户 PATH；pnpm 10 安装在这里 |
+| pnpm store | `G:\RustCache\pnpm-store` | `pnpm config set store-dir --global` |
+| corepack | `G:\RustCache\corepack`（`COREPACK_HOME`） | 目前不用 corepack（0.30 的签名密钥过期），只是保证它以后也不写 C 盘 |
 
 无法避免占用 C 盘的部分：安装前后 C 盘可用空间从 9.53 GB 降到 7.85 GB，合计约 1.7 GB。其中：
 

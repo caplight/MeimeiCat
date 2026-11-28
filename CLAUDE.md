@@ -25,5 +25,5 @@
 
 - 需求方主要在 Windows 上开发，macOS 用的是 Apple Silicon；macOS 安装包由 CI 构建。
 - 本机显卡是 RTX 4060 Ti（8 GB 显存），可以跑 BiRefNet、SAM 2 这类本地美术脚本。
-- **C 盘空间很紧张**：不要往 C 盘装软件或写缓存。Rust 装在 `G:\Rust`（`RUSTUP_HOME`、`CARGO_HOME`），缓存和安装包放在 `G:\RustCache`，详见 PLAN-007 §1.1。以后 pnpm store 之类的缓存也要放到 G 盘。
+- **C 盘空间很紧张**：不要往 C 盘装软件或写缓存。Rust 装在 `G:\Rust`（`RUSTUP_HOME`、`CARGO_HOME`），缓存和安装包放在 `G:\RustCache`，详见 PLAN-007 §1.1。npm cache、npm 全局目录、pnpm store 也都已经在 `G:\RustCache\` 下面。新引入的工具如果有缓存，也要配置到 G 盘。
 - AI 图像服务用 ChatGPT 网页端（A-5）：Claude 写提示词，需求方生成后把图放进 `art/inbox/`。
