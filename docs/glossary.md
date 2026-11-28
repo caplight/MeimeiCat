@@ -20,6 +20,7 @@
 | PetParams | 域层输出给渲染器的归一化参数集合（PLAN-000 §4），是域层、渲染器和美术三方的契约 |
 | RenderIntent | 每帧交给渲染器的不可变数据：PetParams、姿态、粒子 |
 | ParamMixer | 把各控制器的 override 层和 additive 层合成为最终 PetParams 的组件 |
+| 形象 / skin | 一套完整画风的煤煤资产包（`a-soft` / `b-cel` / `c-flat` / `d-watercolor`），可以在托盘菜单里切换；所有 skin 共享同一份 PetParams 契约（ADR-0008） |
 | rig / rig.json | 自研分层绑定的数据文件：部件、锚点、参数绑定、物理（ADR-0005） |
 | 部件（part） | 分层美术里的一个 RGBA 图层，例如 `ear_l.png` |
 | 阻尼器 / 弹簧 | 与帧率无关的平滑算法（精确临界阻尼），用半衰期作为参数 |

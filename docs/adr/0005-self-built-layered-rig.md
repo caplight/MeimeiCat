@@ -16,7 +16,7 @@ Q-3 的答复是「尽量用 AI 生成」。调研结论（research/03）：
 
 ## 决策
 
-在 PixiJS v8 上自研一个**分层参数绑定**（「2.5D 视差 + 局部网格变形」），用数据文件 `assets/pet/rig.json` 描述：
+在 PixiJS v8 上自研一个**分层参数绑定**（「2.5D 视差 + 局部网格变形」），用数据文件 `assets/pet/skins/<skinId>/rig.json` 描述（每套形象一份，共享同一个 schema 和 PetParams 契约，见 ADR-0008）：
 
 ```jsonc
 {

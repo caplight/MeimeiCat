@@ -27,4 +27,5 @@
 - [ ] T001-21 [P] 开机自启 · REQ-SHELL-017
 - [ ] T001-22 macOS：Spaces、全屏、隐藏 Dock 图标 · REQ-SHELL-004/007
 - [ ] T001-23 DPI 变化与跨屏 · REQ-SHELL-008
+- [ ] T001-25 「形象」子菜单：就绪列表上报、`SetSkin`、回退规则（Rust 单测 + `menu_model` 快照）· REQ-SHELL-019
 - [ ] T001-24 人工验收：Windows（Claude 自测）和 macOS（👤 需求方），记录写入 checklist

@@ -114,7 +114,7 @@ setClickThrough(on: boolean) · startDrag() · requestInputPermission() · apply
 ```
 src/            domain/ renderer/ app/        （TS strict）
 src-tauri/      src/{settings,tray,window,input,platform}/   （Rust 2024）
-assets/pet/     rig.json + 分层 PNG + atlas（SPEC-006 产出）
+assets/pet/skins/<skinId>/   skin.json + rig.json + 分层 PNG + atlas + PROVENANCE（SPEC-006 产出，ADR-0008）
 tests/          replay/（录制的输入序列 JSON + 期望快照）、visual/
 ```
 
@@ -123,4 +123,10 @@ tests/          replay/（录制的输入序列 JSON + 期望快照）、visual/
 - **替身**：`FakeClock`、`SeededRng`、`FakeKeyboardSource`、`FakeWindowController`、`RecordingRenderer`（记录每帧的 RenderIntent）。
 - **回放测试**：`tests/replay/*.json` 是带时间戳的输入序列，例如「抚摸 3 秒后打字」。驱动完整的域层后，断言 PetState 轨迹和关键帧 PetParams（快照）。
 - **属性测试**（fast-check）：PetParams 永远在范围内；弹簧对任意 dt 序列都收敛；HitTester 对多边形内的点必然命中。
-- **契约测试**：`rig.json` 覆盖全部 PetParams；Rust 和 TS 生成的类型一致。
+- **契约测试**：**每一个 skin** 的 `rig.json` 都覆盖全部 PetParams（参数化测试，按 skin 遍历）；Rust 和 TS 生成的类型一致。
+
+## 9. 多形象（Skin，ADR-0008）
+
+- `SkinRegistry`（域层，纯函数）：输入是构建时打包的 skin 清单，输出就绪列表（按 `order` 排序）和回退规则。
+- 域层与 skin **无关**。渲染器切换 skin 后，重新提供 `hitShapes()` 和 `anchors()`；看向、命中、粒子出生点在下一帧自动使用新值。
+- 切换流程：`settings-changed(skin)` → 渲染器预加载新 atlas → 交叉淡化 250 ms → 释放旧纹理。预加载失败时保持旧形象，并记录错误码。

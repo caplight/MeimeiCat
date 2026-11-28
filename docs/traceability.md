@@ -20,6 +20,7 @@
 | REQ-SHELL-013 | — | T001-16 | 人工 B5 | ⬜ |
 | REQ-SHELL-014 | AC-SHELL-014-a | T001-12 | `scale_keep_bottom_center` 单测；人工 B6 | ⬜ |
 | REQ-SHELL-015..018 | — | T001-13、T001-21 | `menu_model` 快照 | ⬜ |
+| REQ-SHELL-019 | AC-SHELL-019-a | T001-25 | `menu_model` 快照、`SkinRegistry.spec.ts`；人工 B10 | ⬜ |
 | REQ-SHELL-020 | — | T001-19 | 人工 A4 | ⬜ |
 | REQ-SHELL-021 | AC-SHELL-021-a | T001-10 | `settings` 单测 | ⬜ |
 | REQ-SHELL-022 | — | T001-20 | 集成测试（退出顺序） | ⬜ |
@@ -84,6 +85,7 @@
 | REQ-ART-007 | T006-15 | 人工 | ⬜ |
 | REQ-ART-008 | T006-10 | PROVENANCE 审查 | ⬜ |
 | REQ-ART-009 | T006-05 | `rig.contract.spec.ts`（占位） | ⬜ |
+| REQ-ART-012 | T006-20..26 ×4 | `rig.contract.spec.ts`（按 skin 参数化）；每套的 Gate 2 和 Gate 3 | ⬜ |
 
 ## SPEC-007 构建与发布
 

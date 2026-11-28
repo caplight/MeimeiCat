@@ -64,14 +64,14 @@ S0 参考包 🤖 ─► S1 风格探索 🤖提示词/👤生成 ─► Gate1 �
 ## S4 · 清理和打包（🤖 脚本，`tools/art/`）
 
 - Alpha 清理：去边（decontaminate color）、去孤立像素、阈值修边；检查边缘在黑、白、杂色三种背景下的表现（REQ-ART-005，脚本输出对比图给 👤 看）。
-- 命名、锚点、层级：生成 `assets/pet/parts.json`（部件 → 文件、锚点、默认 z 序）。
+- 命名、锚点、层级：生成 `assets/pet/skins/<skinId>/parts.json`（部件 → 文件、锚点、默认 z 序）。
 - 打包图集：输出 2x 和 4x 两套 atlas（包含 mipmap），在运行时按 DPR × 缩放比例选择。
 - 色板检查：从母版提取主色板，校验各部件的色差（ΔE），防止变体之间出现色偏。
-- 来源记录：每一步的输入、输出、工具、提示词，写入 `assets/pet/PROVENANCE.md`（REQ-ART-008）。
+- 来源记录：每一步的输入、输出、工具、提示词，写入 `assets/pet/skins/<skinId>/PROVENANCE.md`（REQ-ART-008）。
 
 ## S5 · 绑定（🤖，ADR-0005）
 
-- 编写 `assets/pet/rig.json`：部件树、锚点，以及参数绑定（PetParam → 位移、旋转、缩放、斜切、帧切换、网格变形），格式见 ADR-0005。
+- 为每套形象编写 `assets/pet/skins/<skinId>/rig.json`：部件树、锚点，以及参数绑定（PetParam → 位移、旋转、缩放、斜切、帧切换、网格变形），格式见 ADR-0005。
 - **rig viewer**：一个开发用页面（`pnpm dev:rig`），每个 PetParam 一个滑块，还能回放测试用的输入序列。👤 在这里做 **Gate 3** 灵动感评审，反馈直接转成参数调整。
 - 契约测试：`rig.json` 覆盖全部 PetParams；引用的部件文件都存在；锚点在画布内。
 

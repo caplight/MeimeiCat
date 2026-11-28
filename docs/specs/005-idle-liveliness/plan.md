@@ -37,7 +37,7 @@
   "tracks": { "mouthOpen": [[0,0],[0.5,1],[1.2,1],[1.6,0]], "eyeOpenL": [[0,1],[0.4,0.2],[1.3,0.2],[1.6,1]] } }
 ```
 
-按 override 层，以权重 1 播放，前后各 0.15 s 淡入淡出。Clip 文件放在 `assets/pet/clips/`，并做 schema 校验。
+按 override 层，以权重 1 播放，前后各 0.15 s 淡入淡出。Clip 只是参数曲线，与形象无关，所以四套形象共用，放在 `assets/pet/clips/`，并做 schema 校验。
 
 ## 4. 测试
 

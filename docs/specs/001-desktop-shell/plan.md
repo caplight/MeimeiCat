@@ -49,7 +49,8 @@ src/
 
 ## 5. 托盘（REQ-SHELL-010..018）
 
-- `menu_model(settings, status) -> MenuSpec` 是纯函数，单元测试断言菜单项、勾选状态和文案；适配层把 `MenuSpec` 转成 Tauri `Menu`、`CheckMenuItem`、`Submenu`。
+- 「形象」子菜单的选项来自 TS 侧 `SkinRegistry` 在启动时上报给 Rust 的就绪形象列表（id、名称、顺序）。菜单选择 → `SettingsCommand::SetSkin(id)` → 广播 → 渲染器切换（ADR-0008）。
+- `menu_model(settings, status, skins) -> MenuSpec` 是纯函数，单元测试断言菜单项、勾选状态和文案；适配层把 `MenuSpec` 转成 Tauri `Menu`、`CheckMenuItem`、`Submenu`。
 - 菜单事件 → `SettingsCommand`（强类型枚举）→ Settings 唯一写入者 → 保存 → 向 WebView 广播 `settings-changed` → 重建菜单。
 - 图标：Windows 用 `icons/tray.ico`（16/20/24/32 px 多尺寸），macOS 用 `icons/tray@2x.png`（36 px；单色模板图还是彩色由 SPEC-006 决定）。
 - 点击行为：Windows 上左键切换显示、右键弹菜单；macOS 上左右键都弹菜单（`show_menu_on_left_click` 只在 macOS 开启）。
@@ -64,7 +65,8 @@ src/
   "always_on_top": true,
   "privacy_mode": false,
   "autostart": false,
-  "visible": true
+  "visible": true,
+  "skin": "b-cel"           // REQ-SHELL-019；不存在或未就绪时回退（ADR-0008）
 }
 ```
 
