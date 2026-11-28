@@ -1,0 +1,40 @@
+# --- 原始参考素材与美术中间产物（ADR-0007：不进入公开仓库） ---
+photos&videos/
+art/inbox/
+art/reference-board/
+art/work/
+
+# --- 密钥与本地配置（宪章 II） ---
+.env
+.env.*
+!.env.example
+*.p12
+*.pem
+*.key
+
+# --- Node / 前端 ---
+node_modules/
+dist/
+coverage/
+.vite/
+*.tsbuildinfo
+playwright-report/
+test-results/
+
+# --- Rust / Tauri ---
+target/
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# --- 编辑器 / 系统 ---
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+
+# --- Claude Code 本地设置 ---
+.claude/settings.local.json

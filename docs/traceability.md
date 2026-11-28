@@ -1,0 +1,98 @@
+# 追踪矩阵（Traceability）
+
+> 需求 → 验收 → 任务 → 测试 → 状态。**每个实现 PR 都必须更新本表。**
+> 状态：⬜ 未开始 · 🟨 进行中 · ✅ 自动化测试通过 · 🧪 人工验收通过 · ⛔ 阻塞
+
+## SPEC-001 桌面外壳
+
+| 需求 | 验收 | 任务 | 测试 | 状态 |
+| --- | --- | --- | --- | --- |
+| REQ-SHELL-001 | — | T001-01 | 人工 A2 | ⬜ |
+| REQ-SHELL-002 | AC-SHELL-002-a | T001-02、T001-17 | `ClickThroughPolicy.spec.ts`；人工 B1 | ⬜ |
+| REQ-SHELL-003 | AC-SHELL-003-a | T001-03 | 人工 B2 | ⬜ |
+| REQ-SHELL-004 | — | T001-22 | 人工 A3 | ⬜ |
+| REQ-SHELL-005 | — | T001-11、T001-18 | `constrain_to_work_area` proptest；人工 B3 | ⬜ |
+| REQ-SHELL-006 | — | T001-10、T001-18 | `settings` 单测；人工 B9 | ⬜ |
+| REQ-SHELL-007 | — | T001-22 | 人工 B8 | ⬜ |
+| REQ-SHELL-008 | — | T001-23 | 人工 B7 | ⬜ |
+| REQ-SHELL-010/011 | — | T001-14 | 人工 A2 | ⬜ |
+| REQ-SHELL-012 | AC-SHELL-012-a | T001-13、T001-15 | `menu_model` 快照；人工 B4 | ⬜ |
+| REQ-SHELL-013 | — | T001-16 | 人工 B5 | ⬜ |
+| REQ-SHELL-014 | AC-SHELL-014-a | T001-12 | `scale_keep_bottom_center` 单测；人工 B6 | ⬜ |
+| REQ-SHELL-015..018 | — | T001-13、T001-21 | `menu_model` 快照 | ⬜ |
+| REQ-SHELL-020 | — | T001-19 | 人工 A4 | ⬜ |
+| REQ-SHELL-021 | AC-SHELL-021-a | T001-10 | `settings` 单测 | ⬜ |
+| REQ-SHELL-022 | — | T001-20 | 集成测试（退出顺序） | ⬜ |
+
+## SPEC-002 F1
+
+| 需求 | 验收 | 任务 | 测试 | 状态 |
+| --- | --- | --- | --- | --- |
+| REQ-F1-001 | AC-F1-001-a/b | T002-03 | `lookAt.spec.ts`；人工 C1 | ⬜ |
+| REQ-F1-002 | AC-F1-002-a | T002-04 | `layeredSprings.spec.ts` | ⬜ |
+| REQ-F1-003 | AC-F1-003-a | T002-05 | `mousePad.spec.ts`；人工 C2 | ⬜ |
+| REQ-F1-004 | AC-F1-004-a | T002-06 | `attention.spec.ts`；人工 C4 | ⬜ |
+| REQ-F1-005 | — | T002-05 | `mousePad.spec.ts`（跨屏） | ⬜ |
+| REQ-F1-006 | AC-F1-006-a | T002-03 | `lookAt.spec.ts`；人工 C3 | ⬜ |
+| REQ-F1-007 | — | T002-09 | 状态机测试 | ⬜ |
+
+## SPEC-003 F2
+
+| 需求 | 验收 | 任务 | 测试 | 状态 |
+| --- | --- | --- | --- | --- |
+| REQ-F2-001..004 | AC-F2-001-a、002-a | T003-04、T003-05 | `typing.spec.ts`；人工 D3 | ⬜ |
+| REQ-F2-005 | AC-F2-005-a | T003-03 | `inputNormalizer.spec.ts`；人工 D4 | ⬜ |
+| REQ-F2-006 | — | T003-05 | `typing.spec.ts` | ⬜ |
+| REQ-F2-010..012 | AC-F2-012-a | T003-02、T003-06 | `keyMap.spec.ts`、`glyphs.prop.spec.ts` | ⬜ |
+| REQ-F2-013 | AC-F2-013-a | T003-07 | `privacy.spec.ts`；人工 D6 | ⬜ |
+| REQ-F2-014 | — | T003-02 | `keyMap.spec.ts` | ⬜ |
+| REQ-F2-020 | — | T003-08、T003-12 | Rust 单测；CI 隐私检查 | ⬜ |
+| REQ-F2-021/022 | AC-F2-021-a | T003-10 | 人工 D1、D2（macOS 👤） | ⬜ |
+| REQ-F2-023 | — | T003-11 | 人工 D8 | ⬜ |
+| REQ-F2-024 | — | T003-09 | Rust 单测（看门狗） | ⬜ |
+
+## SPEC-004 F3
+
+| 需求 | 验收 | 任务 | 测试 | 状态 |
+| --- | --- | --- | --- | --- |
+| REQ-F3-001 | AC-F3-001-a/b/c | T004-02 | `stroke.spec.ts`；人工 E1、E2 | ⬜ |
+| REQ-F3-002 | — | T004-04 | `petting.spec.ts` | ⬜ |
+| REQ-F3-003 | AC-F3-003-a | T004-05 | `hearts.spec.ts` | ⬜ |
+| REQ-F3-004 | AC-F3-004-a | T004-02 | `stroke.spec.ts`；人工 E3 | ⬜ |
+| REQ-F3-005 | AC-F3-005-a | T004-07 | 集成测试；人工 E4 | ⬜ |
+| REQ-F3-006..008 | — | T004-06、T004-09 | 状态机测试 | ⬜ |
+
+## SPEC-005 待机
+
+| 需求 | 验收 | 任务 | 测试 | 状态 |
+| --- | --- | --- | --- | --- |
+| REQ-IDLE-001 | AC-IDLE-001-a | T005-03 | `blink.spec.ts` | ⬜ |
+| REQ-IDLE-002/003 | AC-IDLE-002-a | T005-02、T005-04 | `paramMixer.spec.ts` | ⬜ |
+| REQ-IDLE-004 | — | T005-05、T005-06 | `clips.spec.ts` | ⬜ |
+| REQ-IDLE-005/006 | AC-IDLE-005-a | T005-07 | `sleep.spec.ts`；人工 F2 | ⬜ |
+| REQ-IDLE-007 | — | T005-01 | `stateMachine.spec.ts` | ⬜ |
+| REQ-IDLE-008 | AC-IDLE-008-a | T005-08 | `frameCap.spec.ts`；性能脚本 | ⬜ |
+
+## SPEC-006 美术
+
+| 需求 | 任务 | 验证 | 状态 |
+| --- | --- | --- | --- |
+| REQ-ART-001 | T006-07、T006-08 | Gate 2（👤） | ⬜ |
+| REQ-ART-002..004 | T006-09..11 | `rig.contract.spec.ts` | ⬜ |
+| REQ-ART-005 | T006-10 | 三背景对比图 + 👤 | ⬜ |
+| REQ-ART-006 | T006-13、T006-14 | Gate 4（👤） | ⬜ |
+| REQ-ART-007 | T006-15 | 人工 | ⬜ |
+| REQ-ART-008 | T006-10 | PROVENANCE 审查 | ⬜ |
+| REQ-ART-009 | T006-05 | `rig.contract.spec.ts`（占位） | ⬜ |
+
+## SPEC-007 构建与发布
+
+| 需求 | 验收 | 任务 | 验证 | 状态 |
+| --- | --- | --- | --- | --- |
+| REQ-REL-001..004 | — | T007-03..05 | CI 本身 | ⬜ |
+| REQ-REL-010 | AC-REL-010-a | T007-07 | 打标签演练 | ⬜ |
+| REQ-REL-011 | AC-REL-011-a | T007-06 | 手动触发 | ⬜ |
+| REQ-REL-012..015 | AC-REL-013-a | T007-02、T007-07、T007-08 | 人工 A1 | ⬜ |
+| REQ-REL-016 | — | T007-11 | 审查 | ⬜ |
+| REQ-REL-020 | — | T007-09 | 验收记录（👤） | ⬜ |
+| REQ-REL-021 | — | T007-10 | 性能报告 | ⬜ |
