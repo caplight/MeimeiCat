@@ -14,7 +14,29 @@
 | 前端 | Vite + TypeScript（strict）+ Vitest + fast-check + ESLint + Prettier |
 | 打包 | Tauri 2 bundler（通过 `tauri-apps/tauri-action`） |
 
-**本机开发环境**（Windows）：当前机器还**没有安装 Rust**（2026-11-28 检测）。需要 rustup、Visual Studio C++ Build Tools 和 WebView2（Win11 自带）。由 Claude 在实现阶段征得同意后安装（T007-01）。
+### 1.1 本机开发环境（Windows，N-3：安装在 G 盘，缓存不放 C 盘）
+
+C 盘只剩约 9 GB 空间，所以工具链和缓存都放在 G 盘：
+
+| 组件 | 位置 | 说明 |
+| --- | --- | --- |
+| rustup（`RUSTUP_HOME`） | `G:\Rust\rustup` | 用户级环境变量；工具链、下载缓存、临时文件都在这里 |
+| cargo（`CARGO_HOME`） | `G:\Rust\cargo` | 用户级环境变量；`bin` 已加入用户 PATH；crates 的 registry 和 git 缓存都在这里 |
+| MSVC v143 生成工具 | `G:\Rust\BuildTools` | VS Build Tools 2022，只装了 `VC.Tools.x86.x64` 和 `VC.Redist.14.Latest` |
+| VS 共享组件 | `G:\Rust\VSShared` | 用 `--path shared` 指定（只有第一次安装 VS 时能设置） |
+| Windows SDK 10.0.22621 | `G:\Rust\WindowsKits` | 只装了 `OptionId.DesktopCPPx64`；已注册到 `KitsRoot10` |
+| 安装包、VS 包缓存、日志 | `G:\RustCache\{installers,vs-packages,logs}` | VS 安装用了 `--nocache`，装完会清理包缓存 |
+| 项目构建产物 | 项目内的 `target/`（D 盘） | 不在 C 盘 |
+
+无法避免占用 C 盘的部分：安装前后 C 盘可用空间从 9.53 GB 降到 7.85 GB，合计约 1.7 GB。其中：
+
+- `C:\ProgramData\Package Cache`：约 0.6 GB，安装引擎留存的 SDK 和运行库安装包，删除后将无法正常卸载或修复；
+- `C:\Program Files (x86)\Microsoft Visual Studio`：约 0.17 GB，VS Installer 本体；
+- 其余是系统 VC 运行库和 Windows Installer 缓存。
+
+验证（2026-11-28）：rustc 1.100.1、MSVC 14.44.35207；在 `G:\RustCache\smoke` 下 `cargo run --release` 编译运行 Hello World 通过。VS 安装返回 3010，表示建议重启，但不重启也不影响编译。
+
+新开的终端会自动读到上面的环境变量。如果是已经打开的终端，需要重开一次才能找到 `cargo`。
 
 ## 2. CI 工作流（`.github/workflows/`）
 

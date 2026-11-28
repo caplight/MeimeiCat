@@ -1,6 +1,6 @@
 # TASKS-007 · 构建、打包与发布
 
-- [ ] T007-01 🤖 本机开发环境：安装 rustup 和 VS C++ Build Tools（**执行前征得 👤 同意**），配置 pnpm
+- [x] T007-01 🤖 本机开发环境：rustup、MSVC、Windows SDK 已装到 G 盘（2026-11-28，见 plan §1.1）；pnpm 留到 T007-02 一起配置
 - [ ] T007-02 🤖 脚手架：Tauri 2 + Vite + TS strict + Vitest + fast-check + ESLint/Prettier；`rust-toolchain.toml`、`.nvmrc`
 - [ ] T007-03 🤖 `ci.yml`（checks / rust 矩阵 / build 冒烟）· REQ-REL-001/002
 - [ ] T007-04 [P] 🤖 版本一致性脚本 · REQ-REL-004
