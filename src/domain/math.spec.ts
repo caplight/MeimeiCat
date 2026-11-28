@@ -24,8 +24,9 @@ describe('lerp', () => {
   it('属性：端点精确（t=1 时恰好等于 b，避免浮点残差）', () => {
     fc.assert(
       fc.property(num, num, (a, b) => {
-        expect(lerp(a, b, 1)).toBe(b + 0);
-        expect(lerp(a, b, 0)).toBe(a + 0);
+        // === 比较：-0 与 +0 数值相等
+        expect(lerp(a, b, 1) === b).toBe(true);
+        expect(lerp(a, b, 0) === a).toBe(true);
       }),
     );
   });

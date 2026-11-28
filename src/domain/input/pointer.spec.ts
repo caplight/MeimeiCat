@@ -1,10 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { toLocal, type PointerSample } from './pointer';
+import { displayOf, toLocal, type PointerSample } from './pointer';
 
 // PLAN-001 §3：local = (cursorPhysical − windowPhysicalPos) / scaleFactor
 
 describe('toLocal', () => {
-  const base: PointerSample = { x: 0, y: 0, windowX: 0, windowY: 0, scaleFactor: 1 };
+  const base: PointerSample = {
+    x: 0,
+    y: 0,
+    windowX: 0,
+    windowY: 0,
+    scaleFactor: 1,
+    displayX: 0,
+    displayY: 0,
+    displayWidth: 0,
+    displayHeight: 0,
+  };
 
   it('100% 缩放：直接相减', () => {
     expect(toLocal({ ...base, x: 350, y: 260, windowX: 300, windowY: 200 })).toEqual({
@@ -30,5 +40,16 @@ describe('toLocal', () => {
 
   it('缩放比例异常（≤ 0）时按 1 处理，不产生 Infinity', () => {
     expect(toLocal({ ...base, x: 10, y: 10, scaleFactor: 0 })).toEqual({ x: 10, y: 10 });
+  });
+
+  it('displayOf 取出光标所在显示器的范围', () => {
+    expect(
+      displayOf({ ...base, displayX: -1920, displayY: 0, displayWidth: 1920, displayHeight: 1080 }),
+    ).toEqual({
+      x: -1920,
+      y: 0,
+      width: 1920,
+      height: 1080,
+    });
   });
 });

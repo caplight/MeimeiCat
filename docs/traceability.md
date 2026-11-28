@@ -29,13 +29,13 @@
 
 | 需求 | 验收 | 任务 | 测试 | 状态 |
 | --- | --- | --- | --- | --- |
-| REQ-F1-001 | AC-F1-001-a/b | T002-03 | `lookAt.spec.ts`；人工 C1 | ⬜ |
-| REQ-F1-002 | AC-F1-002-a | T002-04 | `layeredSprings.spec.ts` | ⬜ |
-| REQ-F1-003 | AC-F1-003-a | T002-05 | `mousePad.spec.ts`；人工 C2 | ⬜ |
-| REQ-F1-004 | AC-F1-004-a | T002-06 | `attention.spec.ts`；人工 C4 | ⬜ |
-| REQ-F1-005 | — | T002-05 | `mousePad.spec.ts`（跨屏） | ⬜ |
-| REQ-F1-006 | AC-F1-006-a | T002-03 | `lookAt.spec.ts`；人工 C3 | ⬜ |
-| REQ-F1-007 | — | T002-09 | 状态机测试 | ⬜ |
+| REQ-F1-001 | AC-F1-001-a/b | T002-03 | `lookAt.spec.ts`（✅）、`petBrain.spec.ts`；人工 C1 | ✅ |
+| REQ-F1-002 | AC-F1-002-a | T002-04 | `follower.spec.ts`（✅） | ✅ |
+| REQ-F1-003 | AC-F1-003-a | T002-05 | `mousePad.spec.ts`（✅）、`petBrain.spec.ts`；人工 C2 | ✅ |
+| REQ-F1-004 | AC-F1-004-a | T002-06 | `attention.spec.ts`（✅）；人工 C4 | ✅ |
+| REQ-F1-005 | — | T002-05 | `mousePad.spec.ts`（副屏负坐标 ✅）；阻尼器吸收跳变 | ✅ |
+| REQ-F1-006 | AC-F1-006-a | T002-03 | `lookAt.spec.ts`（✅）；人工 C3 | ✅ |
+| REQ-F1-007 | — | T002-09 | `petBrain.spec.ts`（睡着后回正 ✅） | ✅ |
 
 ## SPEC-003 F2
 
@@ -68,11 +68,11 @@
 | 需求 | 验收 | 任务 | 测试 | 状态 |
 | --- | --- | --- | --- | --- |
 | REQ-IDLE-001 | AC-IDLE-001-a | T005-03 | `blink.spec.ts` | ⬜ |
-| REQ-IDLE-002/003 | AC-IDLE-002-a | T005-02、T005-04 | `paramMixer.spec.ts` | ⬜ |
+| REQ-IDLE-002/003 | AC-IDLE-002-a | T005-02、T005-04 | `mixer.spec.ts`（✅）；呼吸和尾巴待 T005-04 | 🟨 |
 | REQ-IDLE-004 | — | T005-05、T005-06 | `clips.spec.ts` | ⬜ |
-| REQ-IDLE-005/006 | AC-IDLE-005-a | T005-07 | `sleep.spec.ts`；人工 F2 | ⬜ |
-| REQ-IDLE-007 | — | T005-01 | `stateMachine.spec.ts` | ⬜ |
-| REQ-IDLE-008 | AC-IDLE-008-a | T005-08 | `frameCap.spec.ts`；性能脚本 | ⬜ |
+| REQ-IDLE-005/006 | AC-IDLE-005-a | T005-07 | `petState.spec.ts`（✅）；睡姿美术待定；人工 F2 | 🟨 |
+| REQ-IDLE-007 | — | T005-01 | `petState.spec.ts`（32 项 ✅） | ✅ |
+| REQ-IDLE-008 | AC-IDLE-008-a | T005-08 | `petState.spec.ts` 帧率上限（✅）、`app/pet.ts` 接入 `ticker.maxFPS`；性能脚本待做 | 🟨 |
 
 ## SPEC-006 美术
 

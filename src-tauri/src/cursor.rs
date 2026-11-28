@@ -7,7 +7,7 @@ use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 
 /// Rust → TS 的光标样本。坐标均为物理 px、虚拟桌面坐标系（PLAN-000 §6）。
-#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PointerSample {
     pub x: f64,
@@ -16,12 +16,17 @@ pub struct PointerSample {
     pub window_x: f64,
     pub window_y: f64,
     pub scale_factor: f64,
+    /// 光标所在显示器的范围（物理 px）；查询失败时宽高为 0（PLAN-002 §3）
+    pub display_x: f64,
+    pub display_y: f64,
+    pub display_width: f64,
+    pub display_height: f64,
 }
 
 /// 小于该位移（物理 px）视为没动
 const EPSILON_PX: f64 = 0.5;
 
-/// 是否需要发送：首次、光标或窗口移动超过阈值、或缩放比例变化
+/// 是否需要发送：首次、光标或窗口移动超过阈值、或缩放比例变化（显示器范围不参与比较：只在光标移动时才查询）
 pub fn should_emit(prev: Option<&PointerSample>, cur: &PointerSample) -> bool {
     let Some(p) = prev else { return true };
     (cur.x - p.x).abs() >= EPSILON_PX
@@ -47,14 +52,21 @@ pub fn spawn<R: Runtime>(app: AppHandle<R>, window_label: &'static str, interval
                         win.scale_factor(),
                     )
                 {
-                    let sample = PointerSample {
+                    let mut sample = PointerSample {
                         x: c.x,
                         y: c.y,
                         window_x: f64::from(pos.x),
                         window_y: f64::from(pos.y),
                         scale_factor: scale,
+                        ..PointerSample::default()
                     };
                     if should_emit(last.as_ref(), &sample) {
+                        if let Ok(Some(m)) = app.monitor_from_point(c.x, c.y) {
+                            sample.display_x = f64::from(m.position().x);
+                            sample.display_y = f64::from(m.position().y);
+                            sample.display_width = f64::from(m.size().width);
+                            sample.display_height = f64::from(m.size().height);
+                        }
                         let _ = app.emit_to(window_label, POINTER_EVENT, sample);
                         last = Some(sample);
                     }
@@ -83,6 +95,7 @@ mod tests {
             window_x: 100.0,
             window_y: 200.0,
             scale_factor: 1.5,
+            ..PointerSample::default()
         }
     }
 
@@ -118,9 +131,20 @@ mod tests {
     }
 
     #[test]
+    fn display_change_alone_does_not_trigger_emit() {
+        let prev = sample(10.0, 10.0);
+        let other_display = PointerSample {
+            display_width: 2560.0,
+            ..prev
+        };
+        assert!(!should_emit(Some(&prev), &other_display));
+    }
+
+    #[test]
     fn serializes_as_camel_case_for_ts() {
         let json = serde_json::to_string(&sample(1.0, 2.0)).unwrap_or_default();
         assert!(json.contains("\"windowX\":100.0"), "{json}");
         assert!(json.contains("\"scaleFactor\":1.5"), "{json}");
+        assert!(json.contains("\"displayWidth\":0.0"), "{json}");
     }
 }
