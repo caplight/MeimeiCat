@@ -45,3 +45,17 @@ function pointInPolygon(points: ReadonlyArray<readonly [number, number]>, p: Poi
 export function hitAny(shapes: ReadonlyArray<HitShape>, p: Point): boolean {
   return shapes.some((s) => pointInShape(s, p));
 }
+
+/** 按缩放比例缩放命中形状（REQ-SHELL-014：命中区随形象缩放） */
+export function scaleShape(shape: HitShape, s: number): HitShape {
+  if (shape.kind === 'ellipse') {
+    return {
+      kind: 'ellipse',
+      cx: shape.cx * s,
+      cy: shape.cy * s,
+      rx: shape.rx * s,
+      ry: shape.ry * s,
+    };
+  }
+  return { kind: 'polygon', points: shape.points.map(([x, y]) => [x * s, y * s] as const) };
+}

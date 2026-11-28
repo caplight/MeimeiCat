@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { hitAny, pointInShape, type HitShape } from './hitTest';
+import { hitAny, pointInShape, scaleShape, type HitShape } from './hitTest';
 
 // T001-17 · PLAN-001 §3：命中形状（窗口局部逻辑 px）
 
@@ -93,6 +93,43 @@ describe('pointInShape', () => {
         { x: 5, y: 5 },
       ),
     ).toBe(false);
+  });
+});
+
+describe('scaleShape（REQ-SHELL-014：缩放后命中区随之缩放）', () => {
+  it('椭圆的中心和半径都按比例缩放', () => {
+    expect(scaleShape(ellipse, 1.5)).toEqual({ kind: 'ellipse', cx: 150, cy: 120, rx: 75, ry: 45 });
+  });
+
+  it('多边形的每个顶点都按比例缩放', () => {
+    expect(scaleShape(square, 2)).toEqual({
+      kind: 'polygon',
+      points: [
+        [0, 0],
+        [20, 0],
+        [20, 20],
+        [0, 20],
+      ],
+    });
+  });
+
+  it('属性：p 在原形状内 ⇔ p·s 在缩放后的形状内', () => {
+    fc.assert(
+      // 坐标取「整数 + 0.37」：避开恰好落在边界上的点
+      // （fast-check 反例：y = −5e-324 乘 0.5 下溢成 −0，正好落在边上，属于浮点伪差）
+      fc.property(
+        fc.integer({ min: -50, max: 250 }).map((i) => i + 0.37),
+        fc.integer({ min: -50, max: 200 }).map((i) => i + 0.37),
+        fc.constantFrom(0.5, 0.75, 1, 1.25, 1.5, 2),
+        (x, y, s) => {
+          for (const shape of [ellipse, concave]) {
+            expect(pointInShape(scaleShape(shape, s), { x: x * s, y: y * s })).toBe(
+              pointInShape(shape, { x, y }),
+            );
+          }
+        },
+      ),
+    );
   });
 });
 

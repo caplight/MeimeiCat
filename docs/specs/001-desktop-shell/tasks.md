@@ -13,19 +13,19 @@
 
 ## Phase 1 · 实现
 
-- [ ] T001-10 Settings：模型、严格解析、默认值、损坏备份、原子写入（Rust，TDD）· REQ-SHELL-006/021
-- [ ] T001-11 [P] `constrain_to_work_area` 加 proptest · REQ-SHELL-005
-- [ ] T001-12 [P] `scale_keep_bottom_center` · REQ-SHELL-014
-- [ ] T001-13 [P] `menu_model` 加快照测试 · REQ-SHELL-012..018
-- [ ] T001-14 托盘适配：图标、点击行为、菜单事件 → SettingsCommand · REQ-SHELL-010/011
-- [ ] T001-15 置顶开关端到端打通（菜单 → 设置 → 窗口 → 持久化） · REQ-SHELL-012
-- [ ] T001-16 显示/隐藏与带到最前 · REQ-SHELL-013
-- [ ] T001-17 `ClickThroughPolicy`（Vitest）加窗口命令 · REQ-SHELL-002
-- [ ] T001-18 拖拽：结束时吸附并保存 · REQ-SHELL-005/006
-- [ ] T001-19 单实例 · REQ-SHELL-020
-- [ ] T001-20 退出顺序 · REQ-SHELL-022
+- [x] T001-10 Settings：模型、严格解析、默认值、损坏备份、原子写入（Rust，TDD，9 项测试）· REQ-SHELL-006/021
+- [x] T001-11 [P] `placement::constrain` 加 proptest（总在工作区内、幂等）· REQ-SHELL-005
+- [x] T001-12 [P] `placement::keep_bottom_center`（AC-SHELL-014-a）· REQ-SHELL-014
+- [x] T001-13 [P] `menu::menu_model` / `command_for` / `apply_to_settings`（10 项测试）· REQ-SHELL-012..018
+- [x] T001-14 托盘适配 `shell.rs`：图标、Windows 左键切换显示、菜单事件 → MenuCommand · REQ-SHELL-010/011（待 👤 人工验收）
+- [x] T001-15 置顶开关端到端打通（菜单 → 设置 → 窗口 → 持久化） · REQ-SHELL-012（待 👤 人工验收）
+- [x] T001-16 显示/隐藏与带到最前；隐藏时状态机进入 hidden 并停止渲染 · REQ-SHELL-013（待 👤 人工验收）
+- [x] T001-17 `ClickThroughPolicy`（Vitest）加窗口命令 · REQ-SHELL-002
+- [x] T001-18 拖拽：停止 500 ms 后吸附进工作区并保存；启动时恢复，首次放在主屏右下角（Windows 实测位置正确）· REQ-SHELL-005/006
+- [x] T001-19 单实例（`tauri-plugin-single-instance`，再次启动时显示已有实例）· REQ-SHELL-020
+- [ ] T001-20 退出顺序 · REQ-SHELL-022 — 🟨 目前是「保存设置 → 退出」；F2 输入监听接入后补齐完整顺序
 - [ ] T001-21 [P] 开机自启 · REQ-SHELL-017
 - [ ] T001-22 macOS：Spaces、全屏、隐藏 Dock 图标 · REQ-SHELL-004/007
 - [ ] T001-23 DPI 变化与跨屏 · REQ-SHELL-008
-- [ ] T001-25 「形象」子菜单：就绪列表上报、`SetSkin`、回退规则（Rust 单测 + `menu_model` 快照）· REQ-SHELL-019
+- [ ] T001-25 「形象」子菜单：就绪列表上报、`SetSkin`、回退规则 · REQ-SHELL-019 — 🟨 菜单和 `SetSkin` 已有；目前只有占位形象，SkinRegistry 等正式形象就绪后实现
 - [ ] T001-24 人工验收：Windows（Claude 自测）和 macOS（👤 需求方），记录写入 checklist

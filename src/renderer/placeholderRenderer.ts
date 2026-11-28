@@ -5,7 +5,7 @@
  * 2.5D 视差：头部整体位移 + 五官额外位移（五官「更靠前」），从而形成转头的立体感。
  */
 import { Container, Graphics } from 'pixi.js';
-import type { HitShape } from '../domain/hit/hitTest';
+import { scaleShape, type HitShape } from '../domain/hit/hitTest';
 import type { HeadGeometry } from '../domain/motion/lookAt';
 import type { PetParams } from '../domain/params';
 
@@ -52,6 +52,7 @@ export class PlaceholderRenderer {
   private readonly irises = new Graphics();
   private readonly mouse = new Graphics();
   private params: PetParams | null = null;
+  private scale = 1;
 
   constructor() {
     const tail = new Graphics()
@@ -101,6 +102,12 @@ export class PlaceholderRenderer {
     this.root.addChild(this.body, props, leftPaw, this.mouse, this.head);
   }
 
+  /** REQ-SHELL-014：形象按比例缩放；几何查询结果同步缩放到窗口局部坐标 */
+  setScale(s: number): void {
+    this.scale = s;
+    this.root.scale.set(s);
+  }
+
   apply(p: PetParams): void {
     this.params = p;
     const hx = p.headYaw * RIG.headShiftX + p.bodyLean * RIG.bodyShiftX;
@@ -135,11 +142,22 @@ export class PlaceholderRenderer {
     const p = this.params;
     const dx = p ? p.headYaw * RIG.headShiftX + p.bodyLean * RIG.bodyShiftX : 0;
     const dy = p ? -p.headPitch * RIG.headShiftY : 0;
-    return { center: { x: HEAD_CENTER.x + dx, y: HEAD_CENTER.y + dy }, radius: HEAD_RADIUS };
+    const k = this.scale;
+    return {
+      center: { x: (HEAD_CENTER.x + dx) * k, y: (HEAD_CENTER.y + dy) * k },
+      radius: HEAD_RADIUS * k,
+    };
   }
 
   hitShapes(): HitShape[] {
-    const { center } = this.headGeometry();
+    return this.baseHitShapes().map((shape) => scaleShape(shape, this.scale));
+  }
+
+  /** 100% 缩放下的命中形状 */
+  private baseHitShapes(): HitShape[] {
+    const k = this.scale;
+    const g = this.headGeometry();
+    const center = { x: g.center.x / k, y: g.center.y / k };
     return [
       { kind: 'ellipse', cx: center.x, cy: center.y, rx: 90, ry: 80 },
       {

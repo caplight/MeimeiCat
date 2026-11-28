@@ -11,18 +11,18 @@
 | REQ-SHELL-002 | AC-SHELL-002-a | T001-02、T001-17 | `clickThroughPolicy.spec.ts`、`hitTest.spec.ts`（✅）；stress 1000 次；人工 B1（Windows 🧪） | 🟨 |
 | REQ-SHELL-003 | AC-SHELL-003-a | T001-03 | 样式 NOACTIVATE；人工 B2（Windows 🧪） | 🟨 |
 | REQ-SHELL-004 | — | T001-22、T001-02 | `platform::windows` 单测（✅）；人工 A3（Windows 🧪） | 🟨 |
-| REQ-SHELL-005 | — | T001-11、T001-18 | `constrain_to_work_area` proptest；人工 B3 | ⬜ |
-| REQ-SHELL-006 | — | T001-10、T001-18 | `settings` 单测；人工 B9 | ⬜ |
+| REQ-SHELL-005 | — | T001-11、T001-18 | `placement` 单测 + proptest（✅）；人工 B3 | 🟨 |
+| REQ-SHELL-006 | — | T001-10、T001-18 | `settings` 单测（✅）；首次位置实测正确；人工 B9 | 🟨 |
 | REQ-SHELL-007 | — | T001-22 | 人工 B8 | ⬜ |
 | REQ-SHELL-008 | — | T001-23 | 人工 B7 | ⬜ |
-| REQ-SHELL-010/011 | — | T001-14 | 人工 A2 | ⬜ |
-| REQ-SHELL-012 | AC-SHELL-012-a | T001-13、T001-15 | `menu_model` 快照；人工 B4 | ⬜ |
-| REQ-SHELL-013 | — | T001-16 | 人工 B5 | ⬜ |
-| REQ-SHELL-014 | AC-SHELL-014-a | T001-12 | `scale_keep_bottom_center` 单测；人工 B6 | ⬜ |
-| REQ-SHELL-015..018 | — | T001-13、T001-21 | `menu_model` 快照 | ⬜ |
+| REQ-SHELL-010/011 | — | T001-14 | 人工 A2 | 🟨 |
+| REQ-SHELL-012 | AC-SHELL-012-a | T001-13、T001-15 | `menu` 单测（✅）；人工 B4 | 🟨 |
+| REQ-SHELL-013 | — | T001-16 | `petState` hide/show（✅）；人工 B5 | 🟨 |
+| REQ-SHELL-014 | AC-SHELL-014-a | T001-12 | `keep_bottom_center`、`scaleShape` 单测（✅）；人工 B6 | 🟨 |
+| REQ-SHELL-015..018 | — | T001-13、T001-21 | `menu` 单测（✅）；开机自启（Should）未做 | 🟨 |
 | REQ-SHELL-019 | AC-SHELL-019-a | T001-25 | `menu_model` 快照、`SkinRegistry.spec.ts`；人工 B10 | ⬜ |
-| REQ-SHELL-020 | — | T001-19 | 人工 A4 | ⬜ |
-| REQ-SHELL-021 | AC-SHELL-021-a | T001-10 | `settings` 单测 | ⬜ |
+| REQ-SHELL-020 | — | T001-19 | 人工 A4 | 🟨 |
+| REQ-SHELL-021 | AC-SHELL-021-a | T001-10 | `settings` 单测（✅） | ✅ |
 | REQ-SHELL-022 | — | T001-20 | 集成测试（退出顺序） | ⬜ |
 
 ## SPEC-002 F1

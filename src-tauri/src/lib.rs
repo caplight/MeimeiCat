@@ -3,11 +3,14 @@
 //! 这一层只负责窗口、托盘、全局输入、设置和权限；行为逻辑都在 TS 域层（`src/domain/`）。
 
 mod cursor;
+mod menu;
+mod placement;
 mod platform;
+mod settings;
+mod shell;
 mod window;
 
 use std::time::Duration;
-use tauri::Manager;
 
 const MAIN_WINDOW: &str = "main";
 /// 60 Hz 光标轮询（PLAN-002 §1）
@@ -16,11 +19,16 @@ const CURSOR_POLL_INTERVAL: Duration = Duration::from_millis(16);
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![window::set_click_through])
+        // REQ-SHELL-020：必须最先注册
+        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
+            shell::reveal(app);
+        }))
+        .invoke_handler(tauri::generate_handler![
+            window::set_click_through,
+            shell::get_settings
+        ])
         .setup(|app| {
-            if let Some(win) = app.get_webview_window(MAIN_WINDOW) {
-                window::apply_platform_fixes(&win)?;
-            }
+            shell::setup(app.handle(), MAIN_WINDOW)?;
             cursor::spawn(app.handle().clone(), MAIN_WINDOW, CURSOR_POLL_INTERVAL);
             Ok(())
         })

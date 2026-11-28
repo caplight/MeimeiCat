@@ -59,9 +59,12 @@ src/
 
 ```jsonc
 // <app_config_dir>/settings.json
+// Windows：%APPDATA%\com.caplight.meimeicat\settings.json（几百字节的配置文件，不是缓存）
+// macOS：~/Library/Application Support/com.caplight.meimeicat/settings.json
 {
   "schema_version": 1,
-  "window": { "monitor": "\\\\.\\DISPLAY1", "offset": { "x": 1200, "y": 640 }, "scale": 1.0 },
+  "window": { "x": 1936, "y": 856 },   // 物理 px；启动时经 placement::constrain 校正
+  "scale": 1.0,
   "always_on_top": true,
   "privacy_mode": false,
   "autostart": false,

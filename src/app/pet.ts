@@ -11,11 +11,21 @@ import { ClickThroughPolicy } from '../domain/hit/clickThroughPolicy';
 import { hitAny } from '../domain/hit/hitTest';
 import { toLocal, type PointerSample } from '../domain/input/pointer';
 import { PetBrain } from '../domain/pet/petBrain';
+import type { PetEvent } from '../domain/state/petState';
 import { SeededRng } from '../domain/ports/rng';
 import { PlaceholderRenderer } from '../renderer/placeholderRenderer';
 
 /** 经 Rust 命令切换穿透：Windows 上会在 tao 重算样式后重新隐藏 Alt-Tab（REQ-SHELL-004） */
 const setClickThrough = (ignore: boolean) => invoke<void>('set_click_through', { ignore });
+
+/** 与 src-tauri/src/shell.rs 的 SettingsSnapshot 对应 */
+interface SettingsSnapshot {
+  readonly scale: number;
+  readonly visible: boolean;
+  readonly alwaysOnTop: boolean;
+  readonly privacyMode: boolean;
+  readonly skin: string;
+}
 
 export async function startPet(root: HTMLElement): Promise<void> {
   const win = getCurrentWebviewWindow();
@@ -45,16 +55,33 @@ export async function startPet(root: HTMLElement): Promise<void> {
     latest = e.payload;
   });
 
+  // 设置：缩放（REQ-SHELL-014）、显示/隐藏（REQ-SHELL-013）
+  const pending: PetEvent[] = [];
+  let visible = true;
+  const applySettings = (s: SettingsSnapshot) => {
+    renderer.setScale(s.scale);
+    if (s.visible !== visible) {
+      visible = s.visible;
+      pending.push({ type: s.visible ? 'show' : 'hide' });
+      app.ticker.start(); // 让状态机处理事件；隐藏后由 frameCap 0 停下
+    }
+  };
+  applySettings(await invoke<SettingsSnapshot>('get_settings'));
+  await listen<SettingsSnapshot>('settings-changed', (e) => applySettings(e.payload));
+
   app.canvas.addEventListener('pointerdown', (e) => {
     if (e.button === 0 && !policy.clickThrough) void win.startDragging();
   });
 
   app.ticker.add(() => {
     const now = performance.now();
-    const out = brain.tick(now, { pointer: latest });
+    const out = brain.tick(now, { pointer: latest, events: pending.splice(0) });
 
     for (const effect of out.effects) {
-      if (effect.type === 'frameCap') app.ticker.maxFPS = effect.fps;
+      if (effect.type !== 'frameCap') continue;
+      // Pixi 的 maxFPS = 0 表示「不限速」，所以上限为 0（隐藏）时直接停掉 ticker
+      if (effect.fps === 0) app.ticker.stop();
+      else app.ticker.maxFPS = effect.fps;
     }
     renderer.apply(out.params);
 
