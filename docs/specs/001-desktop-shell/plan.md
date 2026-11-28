@@ -86,7 +86,8 @@ src/
 
 | 项 | Windows | macOS |
 | --- | --- | --- |
-| 不抢焦点 | `WS_EX_NOACTIVATE`（windows-rs 设置扩展样式） | NSPanel non-activating（spike） |
+| 不抢焦点 | Tauri `focusable: false` → `WS_EX_NOACTIVATE`（spike ✅） | 同一配置 → 窗口不成为 key window（待 macOS 实测） |
+| 不进 Alt-Tab | tao 每次状态变化都会重算样式并带回 `WS_EX_APPWINDOW` → **每次窗口操作后**由 `window.rs` 重新应用 `TOOLWINDOW`（spike 发现，见 research/06） | 不适用（Dock 和 ⌘+Tab 见 REQ-SHELL-004） |
 | 托盘点击 | 左键切换显示，右键弹菜单 | 左右键都弹菜单 |
 | 所有桌面 | 不适用 | `canJoinAllSpaces` + `fullScreenAuxiliary` |
 | 权限状态行 | 「键盘：正常」；前台是管理员窗口时显示「键盘：不可用」（Should，见 PLAN-003） | 用 `CGPreflightListenEventAccess` 查询 |

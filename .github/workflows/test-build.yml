@@ -1,0 +1,48 @@
+# REQ-REL-011：测试构建——产出 Windows x64 安装包与 macOS arm64 dmg（Actions 产物，不建 Release）
+# 需求方在 Windows 上开发、在自己的 Apple Silicon Mac 上测试（ADR-0006）
+name: test-build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'feat/**']
+    paths-ignore: ['docs/**', 'art/**', '**/*.md']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bundle:
+    name: 打包（${{ matrix.os }}）
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: pnpm tauri build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MeimeiCat-${{ runner.os }}-${{ github.sha }}
+          path: |
+            src-tauri/target/release/bundle/nsis/*.exe
+            src-tauri/target/release/bundle/dmg/*.dmg
+          if-no-files-found: error
+          retention-days: 14

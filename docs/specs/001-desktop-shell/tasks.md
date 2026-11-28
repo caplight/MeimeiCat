@@ -4,12 +4,12 @@
 
 ## Phase 0 · 技术 spike（ADR-0002 退出条件，产出 spike 报告 `docs/research/06-phase0-spike.md`）
 
-- [ ] T001-01 搭一个最小 Tauri 2 窗口：透明、无边框、置顶、不进任务栏，用 Pixi 画一个占位猫形状
-- [ ] T001-02 验证点击穿透切换：轮询光标，命中多边形时可交互，否则穿透；快速来回 1000 次不崩溃
-- [ ] T001-03 验证不抢焦点：Windows 上设 `WS_EX_NOACTIVATE`；macOS 上试 `tauri-nspanel`
-- [ ] T001-04 验证 macOS `cursor_position` 的坐标原点、多显示器和 Retina 换算
-- [ ] T001-05 用 CI 产出 macOS arm64 包 → 👤 需求方按 checklist 验证透明窗口、穿透和焦点
-- [ ] T001-06 写 spike 报告，按结论把 ADR-0002 标记为 Validated 或重新评估
+- [x] T001-01 搭一个最小 Tauri 2 窗口：透明、无边框、置顶、不进任务栏，用 Pixi 画一个占位猫形状（Windows ✅）
+- [x] T001-02 验证点击穿透切换：轮询光标，命中多边形时可交互，否则穿透；快速来回 1000 次不崩溃（Windows ✅：0 失败；同时修复了 Alt-Tab 样式被 tao 覆盖的问题）
+- [x] T001-03 验证不抢焦点：Tauri 原生 `focusable: false` → Windows 样式含 `NOACTIVATE` ✅；macOS 走同一个配置，等 M2 实测（不需要 `tauri-nspanel`，除非实测失败）
+- [ ] T001-04 验证 macOS `cursor_position` 的坐标原点、多显示器和 Retina 换算（等 👤 M5）
+- [ ] T001-05 用 CI 产出 macOS arm64 包（`test-build.yml` ✅）→ 👤 需求方按 [install-macos](../../guide/install-macos.md) 的 M1–M7 验证
+- [x] T001-06 写 spike 报告 [06-phase0-spike](../../research/06-phase0-spike.md)；Windows 结论：ADR-0002 维持，macOS 结果回来后标记 Validated
 
 ## Phase 1 · 实现
 

@@ -7,10 +7,10 @@
 
 | 需求 | 验收 | 任务 | 测试 | 状态 |
 | --- | --- | --- | --- | --- |
-| REQ-SHELL-001 | — | T001-01 | 人工 A2 | ⬜ |
-| REQ-SHELL-002 | AC-SHELL-002-a | T001-02、T001-17 | `ClickThroughPolicy.spec.ts`；人工 B1 | ⬜ |
-| REQ-SHELL-003 | AC-SHELL-003-a | T001-03 | 人工 B2 | ⬜ |
-| REQ-SHELL-004 | — | T001-22 | 人工 A3 | ⬜ |
+| REQ-SHELL-001 | — | T001-01 | spike 截图（Windows ✅）；人工 A2 | 🟨 |
+| REQ-SHELL-002 | AC-SHELL-002-a | T001-02、T001-17 | `clickThroughPolicy.spec.ts`、`hitTest.spec.ts`（✅）；stress 1000 次；人工 B1 | 🟨 |
+| REQ-SHELL-003 | AC-SHELL-003-a | T001-03 | 样式 NOACTIVATE（Windows ✅）；人工 B2 | 🟨 |
+| REQ-SHELL-004 | — | T001-22、T001-02 | `platform::windows` 单测（✅）；样式 TOOLWINDOW；人工 A3 | 🟨 |
 | REQ-SHELL-005 | — | T001-11、T001-18 | `constrain_to_work_area` proptest；人工 B3 | ⬜ |
 | REQ-SHELL-006 | — | T001-10、T001-18 | `settings` 单测；人工 B9 | ⬜ |
 | REQ-SHELL-007 | — | T001-22 | 人工 B8 | ⬜ |
