@@ -12,6 +12,7 @@ import { hitAny } from '../domain/hit/hitTest';
 import { toLocal, type PointerSample } from '../domain/input/pointer';
 import { PetBrain } from '../domain/pet/petBrain';
 import type { PetEvent } from '../domain/state/petState';
+import type { RawKey } from '../domain/input/normalizer';
 import { SeededRng } from '../domain/ports/rng';
 import { PlaceholderRenderer } from '../renderer/placeholderRenderer';
 
@@ -46,7 +47,12 @@ export async function startPet(root: HTMLElement): Promise<void> {
   hud.position.set(8, 8);
   if (import.meta.env.DEV) app.stage.addChild(hud);
 
-  const brain = new PetBrain(new SeededRng(Date.now() >>> 0), () => renderer.headGeometry());
+  const brain = new PetBrain(
+    new SeededRng(Date.now() >>> 0),
+    () => renderer.headGeometry(),
+    () => renderer.keyboardAnchor(),
+  );
+  const platform = navigator.userAgent.includes('Mac') ? 'macos' : 'windows';
   const policy = new ClickThroughPolicy();
   await setClickThrough(true);
 
@@ -59,8 +65,10 @@ export async function startPet(root: HTMLElement): Promise<void> {
   const pending: PetEvent[] = [];
   let visible = true;
   let scale = 1;
+  let privacy = false;
   const applySettings = (s: SettingsSnapshot) => {
     scale = s.scale;
+    privacy = s.privacyMode;
     renderer.setScale(s.scale);
     if (s.visible !== visible) {
       visible = s.visible;
@@ -70,6 +78,14 @@ export async function startPet(root: HTMLElement): Promise<void> {
   };
   applySettings(await invoke<SettingsSnapshot>('get_settings'));
   await listen<SettingsSnapshot>('settings-changed', (e) => applySettings(e.payload));
+
+  // 全局按键（Rust 只发物理键名和方向）。隐藏时 ticker 停止，队列设上限防止堆积；
+  // 被丢弃的抬起事件由 InputNormalizer 的抬起保护兜底
+  const keys: RawKey[] = [];
+  await listen<RawKey>('key', (e) => {
+    keys.push(e.payload);
+    if (keys.length > 64) keys.shift();
+  });
 
   // 按住鼠标键 = 拖拽，不是抚摸（AC-F3-001-c）。原生拖拽期间收不到 pointerup，
   // 所以在恢复穿透（光标离开煤煤）时也会复位。
@@ -85,7 +101,15 @@ export async function startPet(root: HTMLElement): Promise<void> {
 
   app.ticker.add(() => {
     const now = performance.now();
-    const out = brain.tick(now, { pointer: latest, events: pending.splice(0), buttonsDown, scale });
+    const out = brain.tick(now, {
+      pointer: latest,
+      events: pending.splice(0),
+      buttonsDown,
+      scale,
+      keys: keys.splice(0),
+      privacy,
+      platform,
+    });
 
     for (const effect of out.effects) {
       if (effect.type !== 'frameCap') continue;

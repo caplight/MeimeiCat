@@ -15,7 +15,7 @@ use tauri::{
     AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, WebviewWindow, WindowEvent, Wry,
 };
 
-use crate::menu::{self, KeyboardStatus, MenuCommand, MenuEntry, SkinOption};
+use crate::menu::{self, MenuCommand, MenuEntry, SkinOption};
 use crate::placement::{self, Rect};
 use crate::settings::{self, Settings, WindowPlacement};
 use crate::window::apply_platform_fixes;
@@ -234,12 +234,23 @@ fn to_items(
 
 fn build_menu(app: &AppHandle, s: &Settings) -> tauri::Result<Menu<Wry>> {
     let version = app.package_info().version.to_string();
-    let entries = menu::menu_model(s, KeyboardStatus::NotEnabled, &skins(), &version);
+    let entries = menu::menu_model(s, crate::input::keyboard::status(), &skins(), &version);
     let m = Menu::new(app)?;
     for item in to_items(app, &entries)? {
         m.append(item.as_ref())?;
     }
     Ok(m)
+}
+
+/// 键盘状态变化等场景下重建托盘菜单（可在任意线程调用）
+pub fn refresh_menu(app: &AppHandle) {
+    let Some(shell) = app.try_state::<Shell>() else {
+        return;
+    };
+    let s = shell.lock().clone();
+    if let (Some(tray), Ok(m)) = (app.tray_by_id(TRAY_ID), build_menu(app, &s)) {
+        let _ = tray.set_menu(Some(m));
+    }
 }
 
 /// 执行托盘命令（也供单实例回调使用）
@@ -251,7 +262,8 @@ pub fn handle_command(app: &AppHandle, cmd: &MenuCommand) {
         return;
     }
     if *cmd == MenuCommand::GrantInputMonitoring {
-        return; // F2（SPEC-003）实现后接入
+        crate::input::keyboard::request_permission(app, shell.window_label);
+        return;
     }
 
     let new = {

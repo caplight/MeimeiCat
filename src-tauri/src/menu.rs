@@ -23,12 +23,15 @@ pub enum MenuEntry {
 
 /// 键盘监听状态（REQ-SHELL-016）。F2 实现前为 `NotEnabled`。
 #[derive(Debug, Clone, Copy, PartialEq)]
-#[allow(dead_code)] // Ok / ElevatedForeground 由 F2（SPEC-003，T003-10/11）接入后构造
 pub enum KeyboardStatus {
     NotEnabled,
     Ok,
     NotGranted,
+    /// T003-11（Windows 管理员前台检测，Should）接入后构造
+    #[allow(dead_code)]
     ElevatedForeground,
+    /// 监听线程启动失败（REQ-F2-024）
+    Failed,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -116,6 +119,7 @@ pub fn menu_model(
         KeyboardStatus::Ok => "键盘：正常",
         KeyboardStatus::NotGranted => "键盘：未授权",
         KeyboardStatus::ElevatedForeground => "键盘：不可用（前台为管理员窗口）",
+        KeyboardStatus::Failed => "键盘：启动失败",
     };
     m.push(item("keyboard_status", status, false));
     if keyboard == KeyboardStatus::NotGranted {
@@ -292,6 +296,7 @@ mod tests {
             line(KeyboardStatus::ElevatedForeground),
             "键盘：不可用（前台为管理员窗口）"
         );
+        assert_eq!(line(KeyboardStatus::Failed), "键盘：启动失败");
         let not_granted = model(&Settings::default(), KeyboardStatus::NotGranted);
         assert_eq!(labels(&not_granted)[6], "键盘：未授权");
         assert_eq!(labels(&not_granted)[7], "授予输入监控权限…");

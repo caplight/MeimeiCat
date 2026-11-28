@@ -4,12 +4,14 @@
  *
  * 2.5D 视差：头部整体位移 + 五官额外位移（五官「更靠前」），从而形成转头的立体感。
  * 图层：root（不缩放）= scene（按缩放比例缩放的猫和道具）+ fx（粒子，坐标已是窗口局部逻辑 px）。
+ * 键帽文字用 Text 对象池（按粒子 id 复用），避免每帧创建对象。
  */
-import { Container, Graphics } from 'pixi.js';
+import { Container, Graphics, Text } from 'pixi.js';
 import { scaleShape, type HitShape } from '../domain/hit/hitTest';
 import type { HeadGeometry } from '../domain/motion/lookAt';
 import type { PetParams } from '../domain/params';
-import { heartVisual, type Particle } from '../domain/particles/particles';
+import type { Point } from '../domain/hit/hitTest';
+import { glyphVisual, heartVisual, type Particle } from '../domain/particles/particles';
 
 const C = {
   body: 0xf1ebe4,
@@ -47,6 +49,13 @@ const EYES = [
   { x: 35, y: -5 },
 ];
 const MOUSE_HOME = { x: 352, y: 356 };
+/** 迷你键盘：左爪悬停点、右爪在键盘上时的位置、键帽出生点（100% 缩放下） */
+const KEYBOARD = {
+  leftPaw: { x: 205, y: 322 },
+  rightPaw: { x: 262, y: 322 },
+  pressDepth: 14,
+  anchor: { x: 220, y: 328 },
+};
 
 function ear(points: number[], pivot: { x: number; y: number }): Graphics {
   const g = new Graphics()
@@ -60,7 +69,10 @@ function ear(points: number[], pivot: { x: number; y: number }): Graphics {
 export class PlaceholderRenderer {
   readonly root = new Container();
   private readonly scene = new Container();
-  private readonly fx = new Graphics();
+  private readonly fx = new Container();
+  private readonly fxShapes = new Graphics();
+  private readonly glyphTexts = new Map<number, Text>();
+  private readonly leftPaw = new Graphics();
   private readonly body = new Container();
   private readonly head = new Container();
   private readonly earL = ear([-80, -40, -58, -113, -18, -63], { x: -49, y: -52 });
@@ -88,10 +100,6 @@ export class PlaceholderRenderer {
       .stroke({ width: 2, color: C.outline })
       .roundRect(305, 336, 95, 40, 10)
       .fill(C.pad);
-    const leftPaw = new Graphics()
-      .ellipse(205, 334, 22, 14)
-      .fill(C.paw)
-      .stroke({ width: 2, color: C.outline });
 
     // 头部坐标以头中心为原点，方便旋转
     this.head.position.set(HEAD_CENTER.x, HEAD_CENTER.y);
@@ -107,7 +115,8 @@ export class PlaceholderRenderer {
     this.face.addChild(faceBase, this.eyes);
     this.head.addChild(this.earL, this.earR, skull, this.face);
 
-    this.scene.addChild(this.body, props, leftPaw, this.mouse, this.head);
+    this.scene.addChild(this.body, props, this.leftPaw, this.mouse, this.head);
+    this.fx.addChild(this.fxShapes);
     this.root.addChild(this.scene, this.fx);
   }
 
@@ -132,8 +141,10 @@ export class PlaceholderRenderer {
     this.body.position.set(p.bodyLean * RIG.bodyShiftX, 0);
 
     this.drawEyes(p);
-    this.drawMouse(p);
+    this.drawPaws(p);
+    this.fxShapes.clear();
     this.drawHearts(particles, now);
+    this.drawGlyphs(particles, now);
   }
 
   private drawEyes(p: PetParams): void {
@@ -160,33 +171,90 @@ export class PlaceholderRenderer {
     }
   }
 
-  private drawMouse(p: PetParams): void {
+  /** 左爪悬在键盘上方、按键时落下；右爪在迷你鼠标和键盘之间移动（REQ-F1-003、REQ-F2-001/002） */
+  private drawPaws(p: PetParams): void {
+    const lp = KEYBOARD.leftPaw;
+    this.leftPaw
+      .clear()
+      .ellipse(lp.x, lp.y + p.pawL * KEYBOARD.pressDepth, 22, 14)
+      .fill(C.paw)
+      .stroke({ width: 2, color: C.outline });
+
     const mx = MOUSE_HOME.x + p.mouseX * RIG.mouseRangeX;
     const my = MOUSE_HOME.y - p.mouseY * RIG.mouseRangeY;
+    const k = p.pawRToKeyboard;
+    const kb = KEYBOARD.rightPaw;
+    const px = (mx + 4) * (1 - k) + kb.x * k;
+    const py = (my - 12) * (1 - k) + (kb.y + p.pawR * KEYBOARD.pressDepth) * k;
     this.mouse
       .clear()
       .ellipse(mx, my, 13, 17)
       .fill(0xf8f8f8)
       .stroke({ width: 2, color: C.outline })
-      .ellipse(mx + 4, my - 12, 20, 13)
+      .ellipse(px, py, 20, 13)
       .fill(C.paw)
       .stroke({ width: 2, color: C.outline });
   }
 
   /** 爱心：两个圆加一个三角，按粒子的缩放和透明度绘制 */
   private drawHearts(particles: ReadonlyArray<Particle>, now: number): void {
-    this.fx.clear();
     for (const p of particles) {
+      if (p.kind !== 'heart') continue;
       const v = heartVisual(p, now);
       const r = RIG.heartSize * v.scale * this.scale;
       if (r <= 0.1 || v.alpha <= 0) continue;
       const color = HEART_TINTS[p.tint % HEART_TINTS.length]!;
-      this.fx
+      this.fxShapes
         .circle(v.x - r * 0.5, v.y - r * 0.2, r * 0.58)
         .circle(v.x + r * 0.5, v.y - r * 0.2, r * 0.58)
         .poly([v.x - r * 1.05, v.y + r * 0.05, v.x + r * 1.05, v.y + r * 0.05, v.x, v.y + r * 1.1])
         .fill({ color, alpha: v.alpha });
     }
+  }
+
+  /** 键帽：圆角底 + 文字（REQ-F2-010）；Text 按粒子 id 复用 */
+  private drawGlyphs(particles: ReadonlyArray<Particle>, now: number): void {
+    const alive = new Set<number>();
+    for (const p of particles) {
+      if (p.kind !== 'glyph') continue;
+      alive.add(p.id);
+      const v = glyphVisual(p, now);
+      let text = this.glyphTexts.get(p.id);
+      if (!text) {
+        text = new Text({
+          text: p.label ?? '',
+          style: {
+            fontSize: 15,
+            fontWeight: '700',
+            fill: 0x3d4356,
+            fontFamily: 'system-ui, sans-serif',
+          },
+        });
+        text.anchor.set(0.5);
+        this.glyphTexts.set(p.id, text);
+        this.fx.addChild(text);
+      }
+      const k = v.scale * this.scale;
+      const w = Math.max(24, text.width / (text.scale.x || 1) + 12) * k;
+      const h = 24 * k;
+      this.fxShapes
+        .roundRect(v.x - w / 2, v.y - h / 2, w, h, 6 * k)
+        .fill({ color: 0xffffff, alpha: 0.92 * v.alpha })
+        .stroke({ width: 1.5 * k, color: C.outline, alpha: v.alpha });
+      text.position.set(v.x, v.y);
+      text.scale.set(k);
+      text.alpha = v.alpha;
+    }
+    for (const [id, text] of this.glyphTexts) {
+      if (alive.has(id)) continue;
+      text.destroy();
+      this.glyphTexts.delete(id);
+    }
+  }
+
+  /** 键帽出生点（窗口局部坐标） */
+  keyboardAnchor(): Point {
+    return { x: KEYBOARD.anchor.x * this.scale, y: KEYBOARD.anchor.y * this.scale };
   }
 
   /** 头部几何（窗口局部坐标），随转头移动 */

@@ -3,6 +3,7 @@
 //! 这一层只负责窗口、托盘、全局输入、设置和权限；行为逻辑都在 TS 域层（`src/domain/`）。
 
 mod cursor;
+mod input;
 mod menu;
 mod placement;
 mod platform;
@@ -29,6 +30,7 @@ pub fn run() {
         ])
         .setup(|app| {
             shell::setup(app.handle(), MAIN_WINDOW)?;
+            input::keyboard::start(app.handle(), MAIN_WINDOW);
             cursor::spawn(app.handle().clone(), MAIN_WINDOW, CURSOR_POLL_INTERVAL);
             Ok(())
         })

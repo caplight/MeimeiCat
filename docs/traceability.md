@@ -41,16 +41,16 @@
 
 | 需求 | 验收 | 任务 | 测试 | 状态 |
 | --- | --- | --- | --- | --- |
-| REQ-F2-001..004 | AC-F2-001-a、002-a | T003-04、T003-05 | `typing.spec.ts`；人工 D3 | ⬜ |
-| REQ-F2-005 | AC-F2-005-a | T003-03 | `inputNormalizer.spec.ts`；人工 D4 | ⬜ |
-| REQ-F2-006 | — | T003-05 | `typing.spec.ts` | ⬜ |
-| REQ-F2-010..012 | AC-F2-012-a | T003-02、T003-06 | `keyMap.spec.ts`、`glyphs.prop.spec.ts` | ⬜ |
-| REQ-F2-013 | AC-F2-013-a | T003-07 | `privacy.spec.ts`；人工 D6 | ⬜ |
-| REQ-F2-014 | — | T003-02 | `keyMap.spec.ts` | ⬜ |
-| REQ-F2-020 | — | T003-08、T003-12 | Rust 单测；CI 隐私检查 | ⬜ |
-| REQ-F2-021/022 | AC-F2-021-a | T003-10 | 人工 D1、D2（macOS 👤） | ⬜ |
+| REQ-F2-001..004 | AC-F2-001-a、002-a | T003-04、T003-05 | `typing.spec.ts`、`petBrain.spec.ts`（✅）；Windows 注入 F24 实测右爪上键盘；人工 D3 | 🟨 |
+| REQ-F2-005 | AC-F2-005-a | T003-03 | `normalizer.spec.ts`、`petBrain.spec.ts`（✅）；人工 D4 | 🟨 |
+| REQ-F2-006 | — | T003-05 | `typing.spec.ts`（✅） | ✅ |
+| REQ-F2-010..012 | AC-F2-012-a | T003-02、T003-06 | `keymap.spec.ts`、`glyphs.spec.ts`（✅）；Windows 实测「F24」浮出 | ✅ |
+| REQ-F2-013 | AC-F2-013-a | T003-07 | `petBrain.spec.ts`（✅）；人工 D6 | 🟨 |
+| REQ-F2-014 | — | T003-02 | `keymap.spec.ts`、`petBrain.spec.ts`（✅） | ✅ |
+| REQ-F2-020 | — | T003-08、T003-12 | `input::keyboard` 序列化测试（✅）；CI 隐私检查（✅） | ✅ |
+| REQ-F2-021/022 | AC-F2-021-a | T003-10 | 人工 D1、D2（macOS 👤） | 🟨 |
 | REQ-F2-023 | — | T003-11 | 人工 D8 | ⬜ |
-| REQ-F2-024 | — | T003-09 | Rust 单测（看门狗） | ⬜ |
+| REQ-F2-024 | — | T003-09 | 启动失败 → 托盘状态（✅）；自动重建待补 | 🟨 |
 
 ## SPEC-004 F3
 

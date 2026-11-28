@@ -128,3 +128,116 @@ describe('PetBrain · F3 摸头', () => {
     expect(still.params.eyeHappy).toBeLessThan(0.2);
   });
 });
+
+describe('PetBrain · F2 打字', () => {
+  const keyboard = { x: 220, y: 350 };
+  const FRAME = 1000 / 60;
+  type Keys = Record<number, { code: string; down: boolean }[]>;
+
+  function typeScript(
+    brain: PetBrain,
+    toMs: number,
+    keys: Keys,
+    privacy = false,
+    events = {} as Record<number, { type: 'hide' }[]>,
+  ) {
+    const outs = [];
+    for (let i = 0, t = 0; t <= toMs; i++, t = i * FRAME) {
+      const frame = Math.round(t);
+      const pick = <T>(m: Record<number, T[]>) =>
+        Object.entries(m)
+          .filter(([k]) => Number(k) <= frame && Number(k) > frame - FRAME)
+          .flatMap(([, v]) => v);
+      outs.push(
+        brain.tick(t, {
+          pointer: sample(240, 175),
+          keys: pick(keys),
+          privacy,
+          events: pick(events),
+        }),
+      );
+    }
+    return outs;
+  }
+
+  const brainWithKeyboard = () =>
+    new PetBrain(
+      new SeededRng(4),
+      () => head,
+      () => keyboard,
+    );
+  const glyphs = (outs: ReturnType<typeof typeScript>) => [
+    ...new Map(
+      outs
+        .flatMap((o) => o.particles)
+        .filter((p) => p.kind === 'glyph')
+        .map((p) => [p.id, p]),
+    ).values(),
+  ];
+
+  it('AC-F2-001-a 按下 F → typing、左爪落下、从键盘上方浮出「F」', () => {
+    const outs = typeScript(brainWithKeyboard(), 300, {
+      0: [{ code: 'KeyF', down: true }],
+      100: [{ code: 'KeyF', down: false }],
+    });
+    expect(outs[3]!.mode).toBe('typing');
+    expect(outs[3]!.params.pawL).toBeGreaterThan(0.8);
+    const g = glyphs(outs);
+    expect(g.map((p) => p.label)).toEqual(['F']);
+    expect(Math.abs(g[0]!.y0 - keyboard.y)).toBeLessThan(1);
+  });
+
+  it('AC-F2-005-a 长按（30 次自动重复）只浮出一个字符', () => {
+    const keys: Keys = { 0: [{ code: 'KeyA', down: true }] };
+    for (let i = 1; i <= 30; i++) keys[300 + i * 33] = [{ code: 'KeyA', down: true }];
+    keys[1400] = [{ code: 'KeyA', down: false }];
+    expect(glyphs(typeScript(brainWithKeyboard(), 1500, keys)).map((p) => p.label)).toEqual(['A']);
+  });
+
+  it('REQ-F2-014 Ctrl+C 只浮出一个「⌃C」', () => {
+    const outs = typeScript(brainWithKeyboard(), 300, {
+      0: [{ code: 'ControlLeft', down: true }],
+      50: [{ code: 'KeyC', down: true }],
+      100: [
+        { code: 'KeyC', down: false },
+        { code: 'ControlLeft', down: false },
+      ],
+    });
+    expect(glyphs(outs).map((p) => p.label)).toEqual(['⌃C']);
+  });
+
+  it('AC-F2-013-a 隐私模式：浮出的都是装饰符号，没有字母和数字', () => {
+    const keys: Keys = {};
+    ['KeyP', 'KeyA', 'KeyS', 'KeyS', 'Digit1'].forEach((code, i) => {
+      keys[i * 80] = [{ code, down: true }];
+      keys[i * 80 + 40] = [{ code, down: false }];
+    });
+    const labels = glyphs(typeScript(brainWithKeyboard(), 600, keys, true)).map(
+      (p) => p.label ?? '',
+    );
+    expect(labels).toHaveLength(5);
+    for (const l of labels) expect(l).not.toMatch(/[A-Za-z0-9]/);
+  });
+
+  it('隐藏时继续处理按键，但不产生浮出字符', () => {
+    const outs = typeScript(
+      brainWithKeyboard(),
+      400,
+      { 100: [{ code: 'KeyF', down: true }], 150: [{ code: 'KeyF', down: false }] },
+      false,
+      { 0: [{ type: 'hide' }] },
+    );
+    expect(outs.at(-1)!.mode).toBe('hidden');
+    expect(glyphs(outs)).toHaveLength(0);
+  });
+});
+
+describe('PetBrain · 默认键盘锚点', () => {
+  it('没有提供键盘锚点时，键帽从头部下方（前爪附近）浮出', () => {
+    const brain = new PetBrain(new SeededRng(1), () => head);
+    const out = brain.tick(0, { pointer: sample(240, 175), keys: [{ code: 'KeyQ', down: true }] });
+    const glyph = out.particles.find((p) => p.kind === 'glyph')!;
+    expect(glyph.label).toBe('Q');
+    expect(glyph.y0).toBeGreaterThan(head.center.y + head.radius);
+  });
+});

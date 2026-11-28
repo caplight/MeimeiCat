@@ -20,6 +20,8 @@ tauri = { version = "2", features = ["macos-private-api", "tray-icon"] }
 tauri-plugin-single-instance = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# 全局键盘监听（ADR-0002、PLAN-003 §1）：BongoCat 使用的维护 fork，锁定提交
+rdev = { git = "https://github.com/kunkunsh/rdev", rev = "cb9a29e19668a52e4e67d8a0ca6739c1807f8d3f" }
 
 [dev-dependencies]
 tempfile = "3"

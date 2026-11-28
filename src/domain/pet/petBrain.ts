@@ -2,12 +2,14 @@
  * PetBrain：每帧的域层编排（PLAN-000 §2、T002-09）。
  *
  *   PointerSample → 是否移动 / 抚摸手势 → PetStateMachine → AttentionModel → lookAtTarget × 状态权重
- *   → 分层跟随 → MousePad → Petting（覆盖层 + 加法层 + 爱心）→ ParamMixer → PetParams
+ *   → 分层跟随 → MousePad → Petting（覆盖层 + 加法层 + 爱心）→ Typing（双爪 + 键帽）→ ParamMixer → PetParams
  *
  * 纯逻辑：时间由调用方传入，随机数通过 Rng 注入，头部几何由渲染器提供（ADR-0004）。
  */
 import { clamp } from '../math';
 import type { Point } from '../hit/hitTest';
+import { glyphFor, type Platform } from '../input/keymap';
+import { InputNormalizer, type KeyEvent, type RawKey } from '../input/normalizer';
 import { displayOf, toLocal, type PointerSample } from '../input/pointer';
 import { StrokeDetector } from '../gesture/stroke';
 import { AttentionModel } from '../motion/attention';
@@ -17,7 +19,8 @@ import { lookAtTarget, type HeadGeometry, type LookTarget } from '../motion/look
 import { composeParams } from '../motion/mixer';
 import { mapToPad } from '../motion/mousePad';
 import { PettingController } from '../motion/petting';
-import { ParticleSystem, type Particle } from '../particles/particles';
+import { TypingController } from '../motion/typing';
+import { ParticleSystem, PRIVACY_SYMBOLS, type Particle } from '../particles/particles';
 import type { PetParams } from '../params';
 import type { Rng } from '../ports/rng';
 import {
@@ -53,6 +56,12 @@ export interface BrainInput {
   readonly buttonsDown?: boolean;
   /** 当前缩放比例（抚摸手势的轨迹阈值随之缩放） */
   readonly scale?: number;
+  /** 本帧收到的原始按键（只有物理键名和方向） */
+  readonly keys?: ReadonlyArray<RawKey>;
+  /** 隐私模式：浮出装饰符号而不是键帽（REQ-F2-013） */
+  readonly privacy?: boolean;
+  /** 决定 Alt / Meta 等键帽的写法 */
+  readonly platform?: Platform;
 }
 
 export interface BrainOutput {
@@ -61,7 +70,7 @@ export interface BrainOutput {
   readonly effects: ReadonlyArray<Effect>;
   /** 注意力从 wandering 回到 engaged 的那一帧（耳朵一抖） */
   readonly perk: boolean;
-  /** 当前存活的粒子（爱心），坐标为窗口局部逻辑 px */
+  /** 当前存活的粒子（爱心、键帽），坐标为窗口局部逻辑 px */
   readonly particles: ReadonlyArray<Particle>;
 }
 
@@ -71,6 +80,8 @@ export class PetBrain {
   private readonly stroke = new StrokeDetector();
   private readonly petting: PettingController;
   private readonly particles = new ParticleSystem();
+  private readonly normalizer = new InputNormalizer();
+  private readonly typing = new TypingController();
   private follow: FollowState = initialFollow();
   private mouse: { x: DamperState; y: DamperState } = { x: { x: 0, v: 0 }, y: { x: 0, v: 0 } };
   private mouseTarget: Point = { x: 0, y: 0 };
@@ -80,6 +91,11 @@ export class PetBrain {
   constructor(
     private readonly rng: Rng,
     private readonly headGeometry: () => HeadGeometry,
+    /** 迷你键盘上方：键帽的出生点（窗口局部逻辑 px） */
+    private readonly keyboardAnchor: () => Point = () => {
+      const h = headGeometry();
+      return { x: h.center.x - h.radius * 0.4, y: h.center.y + h.radius * 1.9 };
+    },
   ) {
     this.state = initialState(0);
     this.attention = new AttentionModel(rng);
@@ -97,10 +113,26 @@ export class PetBrain {
 
     const local = input.pointer ? toLocal(input.pointer) : null;
     const events: PetEvent[] = [...(input.events ?? [])];
+    let pointerMoved = false;
     if (local && (this.lastLocal === null || dist(local, this.lastLocal) >= MOVE_THRESHOLD_PX)) {
       events.push({ type: 'pointerMoved' });
       this.lastLocal = local;
+      pointerMoved = true;
     }
+
+    // 按键：规范化（去自动重复、抬起保护）→ 状态机事件 + 键帽文字
+    const keyEvents: KeyEvent[] = [];
+    const glyphLabels: string[] = [];
+    for (const raw of input.keys ?? []) {
+      for (const e of this.normalizer.push(raw, now)) {
+        keyEvents.push(e);
+        if (e.type !== 'down') continue;
+        events.push({ type: 'keyDown' });
+        const label = glyphFor(e.code, this.normalizer.held(), input.platform ?? 'windows');
+        if (label !== null) glyphLabels.push(label);
+      }
+    }
+    keyEvents.push(...this.normalizer.tick(now));
 
     const head = this.headGeometry();
     if (local) {
@@ -148,7 +180,15 @@ export class PetBrain {
       head,
       activeHearts: this.particles.count('heart'),
     });
+    const typing = this.typing.update({ now, dt, events: keyEvents, cursorMoved: pointerMoved });
+
     this.particles.prune(now);
+    if (state.mode !== 'hidden') {
+      for (const label of glyphLabels) {
+        const text = input.privacy ? this.rng.pick(PRIVACY_SYMBOLS) : label;
+        this.particles.spawnGlyph(now, this.keyboardAnchor(), text, this.rng);
+      }
+    }
     if (pet.spawnHeart) {
       this.particles.spawnHeart(
         now,
@@ -163,8 +203,11 @@ export class PetBrain {
         weight: 1,
         values: { ...followValues(this.follow), mouseX: this.mouse.x.x, mouseY: this.mouse.y.x },
       },
+      { kind: 'override', weight: 1, values: typing.values },
       { kind: 'override', weight: pet.weight, values: pet.values },
       { kind: 'additive', values: pet.additive },
+      // 打字越快，耳朵越朝前（REQ-F2-006）
+      { kind: 'additive', values: { earL: 0.25 * typing.focus, earR: 0.25 * typing.focus } },
     ]);
 
     return {
