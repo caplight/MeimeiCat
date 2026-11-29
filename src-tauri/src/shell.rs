@@ -156,6 +156,20 @@ pub fn setup(app: &AppHandle, window_label: &'static str) -> tauri::Result<()> {
             )?;
         }
         win.set_always_on_top(s.always_on_top)?;
+        // 诊断（T001-27）：只记录窗口几何和显示器信息，用来排查「窗口在屏幕外」之类的问题
+        crate::diagnostics::log(
+            app,
+            "shell",
+            &format!(
+                "启动 v{}：窗口 {:?} {:?}，缩放 {}，显示器工作区 {:?}，可见 {}",
+                app.package_info().version,
+                win.outer_position().ok(),
+                win.outer_size().ok(),
+                win.scale_factor().unwrap_or(0.0),
+                primary,
+                s.visible
+            ),
+        );
         if !s.visible {
             win.hide()?;
         }

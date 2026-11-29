@@ -3,6 +3,7 @@
 //! 这一层只负责窗口、托盘、全局输入、设置和权限；行为逻辑都在 TS 域层（`src/domain/`）。
 
 mod cursor;
+mod diagnostics;
 mod input;
 mod menu;
 mod placement;
@@ -26,7 +27,8 @@ pub fn run() {
         }))
         .invoke_handler(tauri::generate_handler![
             window::set_click_through,
-            shell::get_settings
+            shell::get_settings,
+            diagnostics::log_frontend_error
         ])
         .setup(|app| {
             shell::setup(app.handle(), MAIN_WINDOW)?;

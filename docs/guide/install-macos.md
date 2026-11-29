@@ -37,3 +37,20 @@
 ## 4. 以后每次更新
 
 ad-hoc 签名在每次构建后都会变化。等到有键盘功能（F2）以后，更新到新版本就需要到「系统设置 → 隐私与安全性 → 输入监控」里删掉旧的 MeimeiCat，再重新授权（ADR-0006）。
+
+## 出问题时：诊断日志
+
+煤煤会把启动信息（窗口位置和大小、显示器工作区、缩放）和前端异常写到：
+
+```
+~/Library/Logs/com.caplight.meimeicat/meimei.log
+```
+
+日志里**不记录任何按键**。遇到「看不到煤煤」之类的问题，把这个文件发给 Claude 即可：
+
+```bash
+open ~/Library/Logs/com.caplight.meimeicat/
+```
+
+> 2026-11-29 修复：0.1.0 早期的测试包在 macOS（以及 Windows 正式版）上窗口一片透明，原因是 Pixi 需要 `unsafe-eval` 而 CSP 不允许（T001-27）。请使用该日期之后 `art/a-soft` 或 `main` 分支的测试包。
+

@@ -5,7 +5,7 @@ name: test-build
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'feat/**']
+    branches: [main, 'feat/**', 'art/**']
     paths-ignore: ['docs/**', 'art/**', '**/*.md']
 
 permissions:
