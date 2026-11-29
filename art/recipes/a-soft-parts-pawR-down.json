@@ -1,0 +1,10 @@
+{
+  "notes": "ChatGPT 生成的右爪按键图（已对齐到母版坐标）：右爪连同前腿、完整的鼠标",
+  "source": "art/work/a-soft/a-pawR-down-aligned.png",
+  "outDir": "art/work/a-soft/masks-pawR-down",
+  "parts": [
+    {"id": "paw", "box": [690, 625, 832, 724], "points": [[760, 672]], "fillHoles": true, "grow": 2},
+    {"id": "mouse", "box": [918, 680, 1075, 802], "points": [[995, 742]], "fillHoles": true, "grow": 2},
+    {"id": "cat", "box": [300, 150, 1360, 760], "points": [[712, 420], [600, 600], [900, 620], [1150, 500]], "negative": [[500, 760], [1000, 780], [870, 760], [300, 760], [1250, 720]], "fillHoles": true, "smooth": 2}
+  ]
+}

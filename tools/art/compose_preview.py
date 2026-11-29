@@ -31,7 +31,6 @@ def cut(src: np.ndarray, mask_path: Path) -> np.ndarray:
 
 def layers() -> dict[str, np.ndarray]:
     master = load(INBOX / "a-master-clean.png")
-    props = load(INBOX / "a-plate-props.png")
     return {
         "tail": cut(master, MASKS / "tail.png"),
         "body": load(INBOX / "a-plate-body.png"),
@@ -39,7 +38,7 @@ def layers() -> dict[str, np.ndarray]:
         "ear_l": cut(master, MASKS / "ear_l.png"),
         "ear_r": cut(master, MASKS / "ear_r.png"),
         "props": load(INBOX / "a-plate-props-nomouse.png"),
-        "mouse": cut(props, ROOT / "art/work/a-soft/masks-props/mouse_full.png"),
+        "mouse": load(INBOX / "a-mouse.png"),  # 取自 ChatGPT 的右爪悬空图（pose_layers.py）
         "paw_l": cut(master, MASKS / "paw_l.png"),
         "paw_r": cut(master, MASKS / "paw_r.png"),
     }
@@ -55,7 +54,13 @@ except OSError:
 ORDER = ["tail", "body", "head", "ear_l", "ear_r", "props", "mouse", "paw_l", "paw_r"]
 
 
-def compose(parts: dict[str, np.ndarray], offsets: dict[str, tuple[int, int]], face: np.ndarray | None = None) -> Image.Image:
+def compose(
+    parts: dict[str, np.ndarray],
+    offsets: dict[str, tuple[int, int]],
+    face: np.ndarray | None = None,
+    swap: dict[str, np.ndarray] | None = None,
+) -> Image.Image:
+    parts = {**parts, **(swap or {})}
     h, w = parts["body"].shape[:2]
     canvas = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     for name in ORDER:
@@ -92,16 +97,18 @@ def main() -> None:
     happy = load(INBOX / "a-eyes-happy.png").copy()
     happy[..., 3] = np.where(face_mask, happy[..., 3], 0)
 
+    pose = {n: load(INBOX / f"a-{n}.png") for n in ("paw-l-up", "paw-r-up", "paw-r-down")}
     poses = [
-        ("默认", {}, None),
-        ("左爪抬起", {"paw_l": (0, -16)}, None),
-        ("右爪敲键盘", {"paw_r": (-210, -8)}, None),
-        ("鼠标右下移", {"mouse": (40, 18), "paw_r": (40, 18)}, None),
-        ("被摸·眯眼", {}, happy),
+        ("默认", {}, None, None),
+        ("左爪抬起", {}, None, {"paw_l": pose["paw-l-up"]}),
+        ("右爪悬在键盘上", {}, None, {"paw_r": pose["paw-r-up"]}),
+        ("右爪按键", {}, None, {"paw_r": pose["paw-r-down"]}),
+        ("鼠标右下移", {"mouse": (40, 18), "paw_r": (40, 18)}, None, None),
+        ("被摸·眯眼", {}, happy, None),
     ]
     tiles = []
-    for label, off, face in poses:
-        img = compose(parts, off, face)
+    for label, off, face, swap in poses:
+        img = compose(parts, off, face, swap)
         bg = Image.new("RGBA", img.size, (236, 236, 240, 255))
         bg.alpha_composite(img)
         t = bg.convert("RGB").crop((220, 170, 1350, 870))
