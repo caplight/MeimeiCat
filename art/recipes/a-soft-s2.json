@@ -1,37 +1,89 @@
 {
-  "notes": "A 套 S2 变体的局部重绘配方（T006-21）。坐标基于 art/inbox/a-soft/a-master.png（1536×1024）。见 docs/research/07-local-inpainting.md",
-  "source": "art/inbox/a-soft/a-master.png",
+  "notes": "A 套 S2 变体的局部重绘配方（T006-21）。坐标基于 art/inbox/a-soft/a-master.png（1536×1024）；先用 tools/art/clean_master.py 补眼睛高光的透明洞，得到 a-master-clean.png。见 docs/research/07-local-inpainting.md",
+  "source": "art/work/a-soft/a-master-clean.png",
   "outDir": "art/work/a-soft/candidates",
   "stylePrompt": "soft painterly digital illustration, cute chibi ragdoll cat, fluffy cream fur with blue-gray point mask, soft airbrush shading, gentle warm lighting, high quality",
   "negativePrompt": "photo, realistic, 3d render, text, watermark, signature, blurry, lowres, deformed, extra eyes, red eyes, harness, collar",
-  "defaults": { "seeds": [11, 22, 33, 44], "steps": 30, "guidance": 7.0, "feather": 6, "pad": 80, "minSide": 384 },
+  "defaults": {"seeds": [11, 22, 33, 44], "steps": 30, "guidance": 7.0, "feather": 6, "pad": 80, "minSide": 384},
   "variants": [
     {
-      "id": "E1", "out": "a-eyes-closed.png",
-      "prompt": "both eyes peacefully closed, soft downward curved closed eyelid lines with tiny eyelashes, no eyeballs visible, sleepy content face",
-      "mask": [{ "ellipse": [636, 411, 44, 34] }, { "ellipse": [789, 415, 44, 34] }],
-      "strength": 0.95
-    },
-    {
-      "id": "E2", "out": "a-eyes-happy.png",
-      "prompt": "happy squinting eyes curved upward like ^ ^, blissful smiling cat being petted, light pink blush on cheeks",
-      "mask": [{ "ellipse": [636, 411, 46, 36] }, { "ellipse": [789, 415, 46, 36] }],
-      "strength": 0.95
-    },
-    {
-      "id": "E3", "out": "a-eyes-half.png",
-      "prompt": "drowsy half-closed eyes, upper eyelids covering the top half of the blue eyes, lazy sleepy expression",
-      "mask": [{ "ellipse": [636, 411, 42, 32] }, { "ellipse": [789, 415, 42, 32] }],
-      "strength": 0.8
-    },
-    {
-      "id": "E4", "out": "a-yawn.png",
-      "prompt": "cat yawning widely, open mouth showing pink mouth and small pink tongue, eyes squeezed shut in curved lines",
+      "id": "E1",
+      "out": "a-eyes-closed.png",
+      "prompt": "sleeping cat with closed eyelids, thin dark curved eyelid lines with small eyelashes, fluffy fur around",
       "mask": [
-        { "ellipse": [636, 411, 44, 34] }, { "ellipse": [789, 415, 44, 34] },
-        { "ellipse": [712, 510, 56, 42] }
+        {"ellipse": [636, 411, 44, 34]},
+        {"ellipse": [789, 415, 44, 34]}
       ],
-      "strength": 0.97
+      "strength": 0.5,
+      "guides": [
+        {"patch": {"ellipse": [636, 411, 40, 30]}},
+        {"patch": {"ellipse": [789, 415, 40, 30]}},
+        {"fill": {"polygon": [[602, 407], [617, 420], [636, 426], [655, 423], [670, 414], [672, 400], [655, 383], [636, 379], [617, 383], [600, 398]]}, "color": "#A58B82"},
+        {"fill": {"polygon": [[756, 416], [771, 425], [790, 428], [809, 420], [823, 408], [826, 400], [808, 386], [790, 383], [771, 387], [754, 402]]}, "color": "#A88F84"},
+        {"stroke": [[602, 407], [617, 420], [636, 426], [655, 423], [670, 414]], "color": "#4A3A40", "width": 4},
+        {"stroke": [[756, 416], [771, 425], [790, 428], [809, 420], [823, 408]], "color": "#4A3A40", "width": 4}
+      ],
+      "negative": "open eyes, eyeballs, iris, pupils, blue eyes, glowing eyes, sclera",
+      "notes": "2026-11-29 扫参：strength 0.4–0.72 × 种子 1–8；0.5 的 s4（带睫毛）和 s2 最好。强度 ≥0.7 时模型会把睁眼画回来"
+    },
+    {
+      "id": "E2",
+      "out": "a-eyes-happy.png",
+      "prompt": "happy blissful cat with eyes closed in upward curved arcs like ^ ^, smiling contentedly while being petted",
+      "mask": [
+        {"ellipse": [636, 411, 46, 36]},
+        {"ellipse": [789, 415, 46, 36]}
+      ],
+      "strength": 0.5,
+      "guides": [
+        {"patch": {"ellipse": [636, 411, 40, 30]}},
+        {"patch": {"ellipse": [789, 415, 40, 30]}},
+        {"fill": {"polygon": [[604, 422], [618, 408], [636, 402], [654, 406], [668, 420], [672, 400], [655, 383], [636, 379], [617, 383], [600, 398]]}, "color": "#A58B82"},
+        {"fill": {"polygon": [[757, 424], [772, 410], [790, 405], [808, 409], [821, 422], [826, 400], [808, 386], [790, 383], [771, 387], [754, 402]]}, "color": "#A88F84"},
+        {"stroke": [[604, 422], [618, 408], [636, 402], [654, 406], [668, 420]], "color": "#4A3A40", "width": 5},
+        {"stroke": [[757, 424], [772, 410], [790, 405], [808, 409], [821, 422]], "color": "#4A3A40", "width": 5}
+      ],
+      "negative": "open eyes, eyeballs, iris, pupils, blue eyes, glowing eyes, sclera"
+    },
+    {
+      "id": "E3",
+      "out": "a-eyes-half.png",
+      "prompt": "drowsy sleepy cat, heavy upper eyelids covering the top half of the blue eyes, only lower half of the eyes visible",
+      "mask": [
+        {"rect": [594, 376, 678, 416]},
+        {"rect": [748, 380, 830, 420]}
+      ],
+      "strength": 0.5,
+      "guides": [
+        {"fill": {"rect": [596, 378, 676, 411]}, "color": "#A58B82"},
+        {"fill": {"rect": [750, 382, 828, 415]}, "color": "#A88F84"},
+        {"stroke": [[600, 412], [618, 410], [636, 410], [654, 411], [673, 414]], "color": "#4A3A40", "width": 4},
+        {"stroke": [[752, 416], [771, 414], [790, 414], [808, 414], [826, 411]], "color": "#4A3A40", "width": 4}
+      ],
+      "feather": 4
+    },
+    {
+      "id": "E4",
+      "out": "a-yawn.png",
+      "prompt": "cat yawning widely with open mouth, dark pink inside of mouth, small pink tongue, eyes squeezed shut",
+      "mask": [
+        {"ellipse": [636, 411, 44, 34]},
+        {"ellipse": [789, 415, 44, 34]},
+        {"ellipse": [712, 514, 42, 38]}
+      ],
+      "strength": 0.55,
+      "guides": [
+        {"patch": {"ellipse": [636, 411, 40, 30]}},
+        {"patch": {"ellipse": [789, 415, 40, 30]}},
+        {"fill": {"polygon": [[602, 407], [617, 420], [636, 426], [655, 423], [670, 414], [672, 400], [655, 383], [636, 379], [617, 383], [600, 398]]}, "color": "#A58B82"},
+        {"fill": {"polygon": [[756, 416], [771, 425], [790, 428], [809, 420], [823, 408], [826, 400], [808, 386], [790, 383], [771, 387], [754, 402]]}, "color": "#A88F84"},
+        {"stroke": [[602, 407], [617, 420], [636, 426], [655, 423], [670, 414]], "color": "#4A3A40", "width": 4},
+        {"stroke": [[756, 416], [771, 425], [790, 428], [809, 420], [823, 408]], "color": "#4A3A40", "width": 4},
+        {"fill": {"ellipse": [712, 514, 26, 24]}, "color": "#7E3E4A"},
+        {"fill": {"ellipse": [712, 527, 14, 9]}, "color": "#E3899A"},
+        {"stroke": [[686, 507], [698, 492], [712, 489], [726, 492], [738, 507]], "color": "#4A3A40", "width": 3}
+      ],
+      "negative": "open eyes, eyeballs, iris, pupils, blue eyes, glowing eyes, sclera"
     }
   ]
 }

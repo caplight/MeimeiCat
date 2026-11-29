@@ -181,6 +181,83 @@ def stitch(
     return out
 
 
+# ---------- 母版清理 ----------
+
+
+def fill_enclosed_holes(
+    rgba: np.ndarray, max_area: int, fill_rgb: RGB, threshold: int = 250
+) -> tuple[np.ndarray, int]:
+    """补上主体内部的小透明洞（例如被误抠掉的眼睛高光），返回 (新图, 补了几个洞)。
+
+    只处理不接触画布边缘、面积 ≤ max_area 的连通区域（alpha < threshold）；
+    半透明像素按原透明度和 fill_rgb 混合后设为不透明。
+    """
+    import cv2
+
+    out = rgba.copy()
+    h, w = out.shape[:2]
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(
+        (out[..., 3] < threshold).astype(np.uint8), connectivity=4
+    )
+    filled = 0
+    fill = np.array(fill_rgb, np.float32)
+    for i in range(1, n):
+        x, y, bw, bh, area = (int(v) for v in stats[i])
+        if x == 0 or y == 0 or x + bw == w or y + bh == h or area > max_area:
+            continue
+        m = labels == i
+        a = out[..., 3][m].astype(np.float32)[:, None] / 255.0
+        rgb = out[..., :3][m].astype(np.float32) * a + fill * (1 - a)
+        out[..., :3][m] = np.clip(np.rint(rgb), 0, 255).astype(np.uint8)
+        out[..., 3][m] = 255
+        filled += 1
+    return out, filled
+
+
+# ---------- 草图引导 ----------
+
+
+def apply_guides(rgba: np.ndarray, guides: list[dict[str, Any]]) -> np.ndarray:
+    """在生成前往母版上画引导（只改 RGB，不改透明度，不修改输入）。
+
+    patch：用周围像素向内扩散填平形状（OpenCV Telea，例如先抹掉睁开的眼睛）；
+    fill：用指定颜色填满形状（例如半闭眼的上眼皮、张开的嘴）；
+    stroke：画一条折线（例如闭眼线），color=#RRGGBB，width=像素。
+    模型再以较低强度把引导「画成」这套画风。
+    """
+    out = rgba.copy()
+    h, w = out.shape[:2]
+    for g in guides:
+        if "patch" in g and len(g) == 1:
+            m = mask_from_shapes((w, h), [g["patch"]])
+            if not (_dilate(m, 6) & ~m).any():
+                raise ValueError(f"patch 周围没有可取色的像素：{g}")
+            import cv2  # 延迟导入：只有用到 patch 时才需要 OpenCV
+
+            filled = cv2.inpaint(
+                np.ascontiguousarray(out[..., :3]), m.astype(np.uint8) * 255, 9, cv2.INPAINT_TELEA
+            )
+            out[..., :3][m] = filled[m]
+        elif "fill" in g and set(g) <= {"fill", "color"}:
+            m = mask_from_shapes((w, h), [g["fill"]])
+            out[..., :3][m] = parse_color(g.get("color", "#000000"))
+        elif "stroke" in g and set(g) <= {"stroke", "color", "width"}:
+            pts = g["stroke"]
+            if not isinstance(pts, list) or len(pts) < 2:
+                raise ValueError(f"stroke 至少需要 2 个点：{g}")
+            layer = Image.fromarray(out[..., :3])
+            ImageDraw.Draw(layer).line(
+                [(float(x), float(y)) for x, y in pts],
+                fill=parse_color(g.get("color", "#000000")),
+                width=int(g.get("width", 3)),
+                joint="curve",
+            )
+            out[..., :3] = np.asarray(layer)
+        else:
+            raise ValueError(f"无法识别的引导：{g}")
+    return out
+
+
 # ---------- 配方 ----------
 
 _DEFAULTS: dict[str, Any] = {
@@ -194,6 +271,7 @@ _DEFAULTS: dict[str, Any] = {
     "bg": "#00B140",
     "alpha": "keep",
     "negative": "",
+    "guides": [],
 }
 _VARIANT_REQUIRED = ("id", "out", "prompt", "mask")
 _VARIANT_OPTIONAL = ("source", "notes", *_DEFAULTS.keys())
@@ -217,6 +295,7 @@ class Variant:
     feather: int
     bg: RGB
     alpha: str
+    guides: list[dict[str, Any]] = field(default_factory=list)
     notes: str = ""
 
 
@@ -298,6 +377,7 @@ def parse_recipe(data: dict[str, Any]) -> Recipe:
                 feather=int(merged["feather"]),
                 bg=parse_color(merged["bg"]),
                 alpha=merged["alpha"],
+                guides=list(merged["guides"]),
                 notes=raw.get("notes", ""),
             )
         )

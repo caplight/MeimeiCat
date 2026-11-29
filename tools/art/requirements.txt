@@ -6,4 +6,5 @@ accelerate>=1.10
 safetensors>=0.6
 numpy>=2.1
 pillow>=11.3
+opencv-python-headless>=4.12
 pytest>=8.4

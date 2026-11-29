@@ -21,6 +21,7 @@ import json
 import os
 import sys
 import time
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -29,6 +30,7 @@ from PIL import Image, ImageDraw
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from inpaint_core import (  # noqa: E402
     Variant,
+    apply_guides,
     crop_box,
     flatten,
     mask_bbox,
@@ -72,7 +74,7 @@ def mask_preview(src: np.ndarray, mask: np.ndarray, grown: np.ndarray, box) -> I
 
 def sheet(src: np.ndarray, results: list[tuple[int, np.ndarray]], box) -> Image.Image:
     x0, y0, x1, y1 = box
-    tiles = [("原图", src)] + [(f"s{seed}", img) for seed, img in results]
+    tiles = [("orig", src)] + [(f"s{seed}", img) for seed, img in results]
     w, h = x1 - x0, y1 - y0
     scale = min(1.0, 480 / max(w, h))
     tw, th = max(1, int(w * scale)), max(1, int(h * scale))
@@ -85,7 +87,7 @@ def sheet(src: np.ndarray, results: list[tuple[int, np.ndarray]], box) -> Image.
     return out
 
 
-def run_variant(pipe, v: Variant, out_dir: Path, seeds: list[int], dry_run: bool) -> None:
+def run_variant(pipe, v: Variant, out_dir: Path, seeds: list[int], dry_run: bool, tag: str = "") -> None:
     import_torch = None if dry_run else __import__("torch")
     src = np.asarray(Image.open(REPO_ROOT / v.source).convert("RGBA"))
     h, w = src.shape[:2]
@@ -103,7 +105,10 @@ def run_variant(pipe, v: Variant, out_dir: Path, seeds: list[int], dry_run: bool
         return
 
     tw, th = target_size(x1 - x0, y1 - y0)
-    flat = Image.fromarray(flatten(src, v.bg)).crop(box).resize((tw, th), Image.LANCZOS)
+    guided = apply_guides(src, v.guides)
+    if v.guides:
+        Image.fromarray(flatten(guided, (128, 128, 128))).crop(box).save(vdir / "_guide.png")
+    flat = Image.fromarray(flatten(guided, v.bg)).crop(box).resize((tw, th), Image.LANCZOS)
     m_img = Image.fromarray(grown[y0:y1, x0:x1].astype(np.uint8) * 255).resize((tw, th), Image.BILINEAR)
     m_img = m_img.point(lambda p: 255 if p > 0 else 0)
 
@@ -126,7 +131,7 @@ def run_variant(pipe, v: Variant, out_dir: Path, seeds: list[int], dry_run: bool
         ).images[0]
         crop = np.asarray(image.convert("RGB").resize((x1 - x0, y1 - y0), Image.LANCZOS))
         out = stitch(src, crop, box, soft, v.alpha, v.bg)
-        name = f"{stem}-s{seed}"
+        name = f"{stem}{tag}-s{seed}"
         Image.fromarray(out).save(vdir / f"{name}.png")
         meta = {
             "variant": v.id,
@@ -145,13 +150,14 @@ def run_variant(pipe, v: Variant, out_dir: Path, seeds: list[int], dry_run: bool
             "crop": box,
             "generateSize": [tw, th],
             "alpha": v.alpha,
+            "guides": v.guides,
             "bg": "#%02X%02X%02X" % v.bg,
             "date": time.strftime("%Y-%m-%d"),
         }
         (vdir / f"{name}.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), "utf-8")
         results.append((seed, out))
         print(f"[{v.id}] seed {seed} 完成，用时 {time.time() - t:.1f}s")
-    sheet(src, results, box).save(vdir / "_sheet.jpg", quality=90)
+    sheet(src, results, box).save(vdir / f"_sheet{tag}.jpg", quality=90)
 
 
 def main() -> None:
@@ -160,6 +166,8 @@ def main() -> None:
     ap.add_argument("recipe")
     ap.add_argument("--only", help="逗号分隔的变体 id")
     ap.add_argument("--seeds", help="逗号分隔的种子，覆盖配方")
+    ap.add_argument("--strength", type=float, help="覆盖配方里的重绘强度（扫参用）")
+    ap.add_argument("--tag", default="", help="候选文件名后缀，区分不同扫参批次")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
 
@@ -173,7 +181,9 @@ def main() -> None:
     out_dir = REPO_ROOT / recipe.out_dir
     for v in variants:
         seeds = [int(s) for s in args.seeds.split(",")] if args.seeds else v.seeds
-        run_variant(pipe, v, out_dir, seeds, args.dry_run)
+        if args.strength is not None:
+            v = replace(v, strength=args.strength)
+        run_variant(pipe, v, out_dir, seeds, args.dry_run, args.tag)
 
 
 if __name__ == "__main__":

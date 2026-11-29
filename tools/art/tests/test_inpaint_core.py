@@ -205,3 +205,72 @@ def test_T006_21_parse_recipe_validates_ranges():
     bad["variants"][0]["alpha"] = "magic"
     with pytest.raises(ValueError):
         parse_recipe(bad)
+
+
+# ---------- 草图引导 ----------
+
+from inpaint_core import apply_guides  # noqa: E402
+
+
+def test_T006_21_apply_guides_patch_fills_with_ring_color_and_keeps_alpha():
+    img = _rgba(40, 40, (200, 100, 50), 255)
+    img[15:25, 15:25, :3] = (0, 0, 255)  # 中间一块要盖掉的「眼睛」
+    img[0, 0, 3] = 0
+    out = apply_guides(img, [{"patch": {"rect": [14, 14, 26, 26]}}])
+    assert tuple(out[20, 20, :3]) == (200, 100, 50)
+    assert out[0, 0, 3] == 0  # 透明度不变
+    assert img[20, 20, 2] == 255  # 不修改输入
+
+
+def test_T006_21_apply_guides_stroke_draws_color():
+    img = _rgba(20, 20, (255, 255, 255), 255)
+    out = apply_guides(img, [{"stroke": [[2, 10], [18, 10]], "color": "#102030", "width": 3}])
+    assert tuple(out[10, 10, :3]) == (16, 32, 48)
+    assert tuple(out[2, 10, :3]) == (255, 255, 255)
+
+
+def test_T006_21_apply_guides_rejects_unknown():
+    with pytest.raises(ValueError):
+        apply_guides(_rgba(4, 4, 0, 255), [{"spray": 1}])
+
+
+def test_T006_21_parse_recipe_accepts_guides():
+    r = _recipe()
+    r["variants"][0]["guides"] = [{"stroke": [[0, 0], [1, 1]], "color": "#000000", "width": 2}]
+    assert parse_recipe(r).variants[0].guides == r["variants"][0]["guides"]
+
+
+# ---------- 母版清理：封闭小洞 ----------
+
+from inpaint_core import fill_enclosed_holes  # noqa: E402
+
+
+def test_T006_10_fill_enclosed_holes_fills_small_interior_holes_only():
+    img = _rgba(40, 40, (100, 100, 100), 0)
+    img[5:35, 5:35, 3] = 255  # 不透明主体
+    img[10:13, 10:13, 3] = 0  # 小洞（9 px）
+    img[10:13, 10:13, :3] = 200
+    img[20:30, 20:30, 3] = 0  # 大洞（100 px），超过上限，保留
+    out, filled = fill_enclosed_holes(img, max_area=50, fill_rgb=(250, 250, 252))
+    assert filled == 1
+    assert out[11, 11, 3] == 255
+    assert tuple(out[11, 11, :3]) == (250, 250, 252)  # alpha 0 → 全部是填充色
+    assert out[25, 25, 3] == 0
+    assert out[0, 0, 3] == 0  # 和画布边缘相连的透明区域不动
+    assert img[11, 11, 3] == 0  # 不修改输入
+
+
+def test_T006_10_fill_enclosed_holes_blends_semi_transparent_pixels():
+    img = _rgba(9, 9, (0, 0, 0), 255)
+    img[0, :, 3] = 0
+    img[4, 4] = (100, 100, 100, 128)
+    out, _ = fill_enclosed_holes(img, max_area=10, fill_rgb=(200, 200, 200))
+    assert out[4, 4, 3] == 255
+    assert abs(int(out[4, 4, 0]) - 150) <= 1
+
+
+def test_T006_21_apply_guides_fill_paints_shape_with_color():
+    img = _rgba(20, 20, (255, 255, 255), 255)
+    out = apply_guides(img, [{"fill": {"rect": [0, 0, 10, 10]}, "color": "#FF0000"}])
+    assert tuple(out[5, 5, :3]) == (255, 0, 0)
+    assert tuple(out[15, 15, :3]) == (255, 255, 255)

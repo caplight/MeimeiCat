@@ -8,6 +8,8 @@
 | 产出位置 | `art/inbox/a-soft/`（只在本地，不入库） |
 | 用途 | 🤖 用这些图做 S3 分层：表情和爪子变体对齐到母版，拆层底图用来补全被遮挡的区域 |
 
+> **2026-11-29 更新**：M1 已由 👤 完成；E1–E4 已由 🤖 用本地局部重绘做好（配方 `art/recipes/a-soft-s2.json`，见 research/07）。P1–P3、L1–L4 也先用本地管线做，下面的 ChatGPT 提示词只在本地做不好时作为备用。
+
 ---
 
 ## 操作步骤（👤）
@@ -150,11 +152,11 @@
 
 | 文件 | 条目 | 完成 |
 | --- | --- | --- |
-| `a-master.png` | M1 | ☐ |
-| `a-eyes-closed.png` | E1 | ☐ |
-| `a-eyes-happy.png` | E2 | ☐ |
-| `a-eyes-half.png` | E3 | ☐ |
-| `a-yawn.png` | E4 | ☐ |
+| `a-master.png` | M1 | ✅ |
+| `a-eyes-closed.png` | E1 | ✅ |
+| `a-eyes-happy.png` | E2 | ✅ |
+| `a-eyes-half.png` | E3 | ✅ |
+| `a-yawn.png` | E4 | ✅ |
 | `a-pawL-up.png` | P1 | ☐ |
 | `a-pawR-up.png` | P2 | ☐ |
 | `a-pawR-down.png` | P3 | ☐ |
@@ -171,4 +173,5 @@
 
 | 文件 | 生成日期 | 尝试次数 | 备注 |
 | --- | --- | --- | --- |
-| | | | |
+| `a-master.png` | 2026-11-29 | — | 👤 ChatGPT，M1 提示词 |
+| `a-eyes-closed.png` 等 E1–E4 | 2026-11-29 | 每个 6–8 个种子 | 🤖 本地局部重绘，参数见同名 `.provenance.json` |
