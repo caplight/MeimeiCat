@@ -8,7 +8,7 @@
 | 产出位置 | `art/inbox/a-soft/`（只在本地，不入库） |
 | 用途 | 🤖 用这些图做 S3 分层：表情和爪子变体对齐到母版，拆层底图用来补全被遮挡的区域 |
 
-> **2026-11-29 更新**：M1 已由 👤 完成；E1–E4 已由 🤖 用本地局部重绘做好（配方 `art/recipes/a-soft-s2.json`，见 research/07）。P1–P3、L1–L4 也先用本地管线做，下面的 ChatGPT 提示词只在本地做不好时作为备用。
+> **2026-11-29 更新**：M1 已由 👤 完成；E1–E4 和拆层底图已由 🤖 用本地管线做好（SDXL 局部重绘 + SAM 2 分割，配方在 `art/recipes/`，见 research/07 §8–§9）。P1–P3 不再单独生成，改为平移爪子图层（research/07 §9.3）。下面的 ChatGPT 提示词保留作备用。
 
 ---
 
@@ -157,13 +157,13 @@
 | `a-eyes-happy.png` | E2 | ✅ |
 | `a-eyes-half.png` | E3 | ✅ |
 | `a-yawn.png` | E4 | ✅ |
-| `a-pawL-up.png` | P1 | ☐ |
-| `a-pawR-up.png` | P2 | ☐ |
-| `a-pawR-down.png` | P3 | ☐ |
-| `a-plate-props.png` | L1 | ☐ |
-| `a-plate-body.png` | L2 | ☐ |
-| `a-head.png` | L3 | ☐ |
-| `a-plate-body-nopaws.png` | L4 | ☐ |
+| `a-pawL-up.png` | P1 | ➖ 改为平移图层 |
+| `a-pawR-up.png` | P2 | ➖ 改为平移图层 |
+| `a-pawR-down.png` | P3 | ➖ 改为平移图层 |
+| `a-plate-props.png` | L1 | ✅ |
+| `a-plate-body.png` | L2 | ✅（同时去掉了前爪，L4 合并于此） |
+| `a-head.png` | L3 | ✅（去掉了耳朵） |
+| `a-plate-body-nopaws.png` | L4 | ➖ 合并进 L2 |
 
 共 12 张，按每张 1–3 次生成估算，大约需要 40–60 分钟。睡觉姿态（REQ-ART-010，Should）等这套跑通后再单独做。
 
@@ -175,4 +175,5 @@
 | --- | --- | --- | --- |
 | `a-master.png` | 2026-11-29 | — | 👤 ChatGPT，M1 提示词 |
 | `a-eyes-closed.png` 等 E1–E4 | 2026-11-29 | 每个 6–8 个种子 | 🤖 本地局部重绘，参数见同名 `.provenance.json` |
+| `a-plate-props.png`、`a-plate-props-nomouse.png`、`a-plate-body.png`、`a-head.png` | 2026-11-29 | 每个 4–10 个候选 | 🤖 本地拆层，见 research/07 §9 |
 | `a-eyes-closed.png`、`a-eyes-happy.png`、`a-yawn.png`（第 2 版） | 2026-11-29 | 每个 8–12 个候选 | 👤 反馈「太用力」→ 按真实闭眼照片改成细缝，见 research/07 §8 第 2 轮 |

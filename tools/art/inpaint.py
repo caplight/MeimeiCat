@@ -7,7 +7,7 @@
   ... --dry-run           不加载模型，只输出掩码预览（调掩码用）
 
 输出：<outDir>/<变体 id>/
-  <名字>-s<种子>.png    候选图（RGBA，和母版同尺寸、同位置；掩码外的像素与母版逐字节相同）
+  <名字>-s<种子>.png    候选图（RGBA，和母版同尺寸、同位置；掩码外的像素与「加了引导的底图」逐字节相同）
   <名字>-s<种子>.json   来源记录（模型、提示词、参数），用于 PROVENANCE（REQ-ART-008）
   _mask.png             掩码叠加预览（红 = 重绘区，黄 = 送给模型的外扩区，框 = 裁剪范围）
   _sheet.jpg            原图和各候选在裁剪范围内的对比
@@ -108,6 +108,14 @@ def run_variant(pipe, v: Variant, out_dir: Path, seeds: list[int], dry_run: bool
     guided = apply_guides(src, v.guides)
     if v.guides:
         Image.fromarray(flatten(guided, (128, 128, 128))).crop(box).save(vdir / "_guide.png")
+    if v.strength == 0:  # 只用引导：直接输出引导后的图，不调模型
+        name = f"{Path(v.out).stem}{tag}-guide"
+        Image.fromarray(guided).save(vdir / f"{name}.png")
+        meta = {"variant": v.id, "target": v.out, "source": v.source, "model": None,
+                "guides": v.guides, "mask": v.mask, "date": time.strftime("%Y-%m-%d")}
+        (vdir / f"{name}.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), "utf-8")
+        print(f"[{v.id}] 只用引导 → {vdir / (name + '.png')}")
+        return
     flat = Image.fromarray(flatten(guided, v.bg)).crop(box).resize((tw, th), Image.LANCZOS)
     m_img = Image.fromarray(grown[y0:y1, x0:x1].astype(np.uint8) * 255).resize((tw, th), Image.BILINEAR)
     m_img = m_img.point(lambda p: 255 if p > 0 else 0)
@@ -130,7 +138,7 @@ def run_variant(pipe, v: Variant, out_dir: Path, seeds: list[int], dry_run: bool
             generator=gen,
         ).images[0]
         crop = np.asarray(image.convert("RGB").resize((x1 - x0, y1 - y0), Image.LANCZOS))
-        out = stitch(src, crop, box, soft, v.alpha, v.bg)
+        out = stitch(guided, crop, box, soft, v.alpha, v.bg)  # 以引导后的图为底：拆层时 keepOnly 等改动要保留
         name = f"{stem}{tag}-s{seed}"
         Image.fromarray(out).save(vdir / f"{name}.png")
         meta = {
@@ -177,7 +185,11 @@ def main() -> None:
     if only and len(variants) != len(only):
         sys.exit(f"找不到变体：{sorted(only - {v.id for v in variants})}")
 
-    pipe = None if args.dry_run else load_pipeline()
+    if args.strength is not None:
+        need_model = not args.dry_run and args.strength > 0
+    else:
+        need_model = not args.dry_run and any(v.strength > 0 for v in variants)
+    pipe = load_pipeline() if need_model else None
     out_dir = REPO_ROOT / recipe.out_dir
     for v in variants:
         seeds = [int(s) for s in args.seeds.split(",")] if args.seeds else v.seeds

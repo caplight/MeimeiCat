@@ -1,0 +1,22 @@
+{
+  "notes": "A 套部件分割配方（T006-23），坐标基于 a-master-clean.png（1536×1024）。见 docs/research/07-local-inpainting.md",
+  "source": "art/work/a-soft/a-master-clean.png",
+  "outDir": "art/work/a-soft/masks",
+  "parts": [
+    {"id": "keyboard", "box": [308, 664, 850, 822], "points": [[580, 760], [400, 745], [800, 740]], "negative": [[528, 655]], "fillHoles": true, "grow": 3},
+    {"id": "mouse", "box": [924, 700, 1080, 804], "points": [[1000, 765]], "negative": [[985, 660]], "fillHoles": true, "grow": 3},
+    {"id": "mousepad", "box": [848, 694, 1172, 828], "points": [[880, 780], [1130, 790], [1120, 720]], "negative": [[1000, 765]], "fillHoles": true, "grow": 3},
+    {"id": "desk", "box": [228, 640, 1345, 862], "points": [[270, 760], [1290, 760], [860, 840], [1200, 690]], "negative": [[580, 760], [1000, 765], [880, 780]], "fillHoles": true, "grow": 3},
+    {"id": "paw_l", "box": [455, 585, 602, 694], "points": [[528, 650]], "fillHoles": true, "grow": 2},
+    {"id": "paw_r", "box": [902, 612, 1064, 724], "points": [[985, 675]], "fillHoles": true, "grow": 2},
+    {"id": "tail", "box": [1080, 340, 1348, 680], "points": [[1250, 500], [1180, 440], [1290, 600]], "fillHoles": true, "smooth": 2, "grow": 3},
+    {"id": "head", "box": [478, 180, 945, 600], "points": [[712, 420], [620, 300], [800, 300], [712, 540]], "fillHoles": true, "smooth": 6, "grow": 3},
+    {"id": "ear_l", "box": [488, 190, 625, 335], "points": [[550, 262]], "fillHoles": true, "grow": 2},
+    {"id": "ear_r", "box": [795, 192, 935, 335], "points": [[872, 262]], "fillHoles": true, "grow": 2},
+    {"id": "props", "derive": {"from": "alpha", "within": ["keyboard", "mouse", "mousepad", "desk"], "minus": ["paw_l", "paw_r"]}},
+    {"id": "props_hull", "derive": {"from": "props"}, "fitTop": [330, 1250], "fillHoles": true, "notes": "道具的完整外形：桌沿被爪子和毛压住的部分用拟合的上沿补全"},
+    {"id": "props_holes", "derive": {"from": "props_hull", "minus": ["props"]}, "notes": "道具被挡住、需要补全的区域"},
+    {"id": "cat", "derive": {"from": "alpha", "minus": ["props"]}},
+    {"id": "body", "derive": {"from": "cat", "minus": ["head", "paw_l", "paw_r", "tail"]}, "smooth": 4}
+  ]
+}

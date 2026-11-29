@@ -1,5 +1,5 @@
 # 本地美术管线（T006-21），装在 G:\ArtTools\venv，见 docs/research/07-local-inpainting.md
-# PyTorch 单独从 CUDA 源安装：pip install torch --index-url https://download.pytorch.org/whl/cu128
+# PyTorch 单独从 CUDA 源安装：pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
 diffusers>=0.35
 transformers>=4.56
 accelerate>=1.10

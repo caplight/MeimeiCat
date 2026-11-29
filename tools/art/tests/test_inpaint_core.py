@@ -284,3 +284,114 @@ def test_T006_21_apply_guides_patch_noise_is_deterministic_and_local():
     assert np.array_equal(a, b)  # 固定种子，可复现
     assert a[10:30, 10:30, :3].std() > 2  # 形状内有纹理
     assert np.array_equal(a[0:5, 0:5], img[0:5, 0:5])  # 形状外不变
+
+
+# ---------- 拆层底图用的引导 ----------
+
+
+def test_T006_23_mask_from_shapes_reads_mask_file(tmp_path):
+    from PIL import Image
+
+    f = tmp_path / "m.png"
+    arr = np.zeros((10, 12), np.uint8)
+    arr[2:5, 3:6] = 255
+    Image.fromarray(arr).save(f)
+    m = mask_from_shapes((12, 10), [{"file": str(f)}, {"rect": [3, 2, 4, 3], "op": "sub"}])
+    assert m[3, 4] and not m[2, 3] and not m[0, 0]
+
+
+def test_T006_23_apply_guides_copy_moves_rgba_by_offset():
+    img = _rgba(10, 20, (0, 0, 0), 0)
+    img[2:4, 12:15] = (10, 20, 30, 255)
+    out = apply_guides(img, [{"copy": {"rect": [12, 2, 15, 4]}, "offset": [-10, 1]}])
+    assert tuple(out[3, 2]) == (10, 20, 30, 255)
+    assert tuple(out[2, 12]) == (10, 20, 30, 255)  # 原处不变
+    assert out[0, 0, 3] == 0
+
+
+def test_T006_23_apply_guides_keep_only_and_opaque():
+    img = _rgba(10, 10, (50, 60, 70), 255)
+    img[0:2, 0:2, 3] = 0
+    out = apply_guides(
+        img,
+        [
+            {"keepOnly": {"rect": [0, 0, 5, 10]}},
+            {"fill": {"rect": [0, 0, 2, 2]}, "color": "#FFFFFF", "opaque": True},
+        ],
+    )
+    assert out[5, 7, 3] == 0  # keepOnly 之外变透明
+    assert out[5, 2, 3] == 255
+    assert tuple(out[1, 1]) == (255, 255, 255, 255)  # opaque：原本透明的地方变不透明
+
+
+def test_T006_23_apply_guides_accepts_shape_lists():
+    img = _rgba(10, 10, (0, 0, 0), 255)
+    out = apply_guides(
+        img, [{"fill": [{"rect": [0, 0, 10, 10]}, {"rect": [0, 0, 10, 5], "op": "sub"}], "color": "#FFFFFF"}]
+    )
+    assert tuple(out[2, 2, :3]) == (0, 0, 0)
+    assert tuple(out[7, 2, :3]) == (255, 255, 255)
+
+
+def test_T006_23_mask_from_shapes_and_op_intersects():
+    m = mask_from_shapes((10, 10), [{"rect": [0, 0, 6, 10]}, {"rect": [4, 0, 10, 10], "op": "and"}])
+    assert m[5, 4] and m[5, 5] and not m[5, 2] and not m[5, 7]
+
+
+def test_T006_23_apply_guides_fill_supports_noise():
+    img = _rgba(20, 20, (0, 0, 0), 255)
+    out = apply_guides(img, [{"fill": {"rect": [0, 0, 20, 20]}, "color": "#808080", "noise": 6}])
+    assert out[..., :3].std() > 2 and abs(out[..., :3].mean() - 128) < 3
+
+
+def test_T006_23_mask_from_shapes_group_scopes_ops():
+    # A ∪ (B ∩ C)：and 只作用在组内
+    m = mask_from_shapes(
+        (10, 10),
+        [
+            {"rect": [0, 0, 3, 10]},
+            {"group": [{"rect": [5, 0, 10, 10]}, {"rect": [0, 0, 10, 5], "op": "and"}]},
+        ],
+    )
+    assert m[8, 1]  # A 保留
+    assert m[2, 7] and not m[8, 7]  # B ∩ C
+
+
+def test_T006_23_parse_recipe_allows_guide_only_strength_zero():
+    r = _recipe()
+    r["variants"][0]["strength"] = 0
+    assert parse_recipe(r).variants[0].strength == 0.0
+    r["variants"][0]["strength"] = -0.1
+    with pytest.raises(ValueError):
+        parse_recipe(r)
+
+
+def test_T006_23_apply_guides_copy_within_limits_destination():
+    img = _rgba(10, 20, (0, 0, 0), 255)
+    img[:, 10:20, :3] = 200  # 右半边是「毛」
+    out = apply_guides(
+        img, [{"copy": {"rect": [10, 0, 20, 10]}, "offset": [-10, 0], "within": {"rect": [0, 0, 5, 10]}}]
+    )
+    assert out[5, 2, 0] == 200  # 目标区域内被拷贝
+    assert out[5, 7, 0] == 0  # 目标区域外不动
+
+
+def test_T006_23_apply_guides_patch_from_limits_color_sources():
+    img = _rgba(20, 20, (0, 0, 255), 255)  # 下半是「鼠标垫」
+    img[0:8, :, :3] = (240, 190, 140)  # 上半是「桌面」
+    hole = {"rect": [6, 6, 14, 14]}
+    out = apply_guides(img, [{"patch": hole, "from": {"rect": [0, 10, 20, 20]}}])
+    assert out[7, 10, 2] > 200 and out[7, 10, 0] < 40  # 只从垫子取色，不混入木色
+
+
+from inpaint_core import remove_spill  # noqa: E402
+
+
+def test_T006_10_remove_spill_replaces_greenish_pixels_only():
+    img = _rgba(20, 20, (240, 190, 140), 255)  # 木色
+    img[10, 5:15, :3] = (120, 200, 110)  # 一条绿边
+    img[0:3, 0:3, :3] = (90, 110, 180)  # 蓝色鼠标垫不能动
+    out, n = remove_spill(img, (0, 177, 64))
+    assert n == 10
+    assert out[10, 8, 1] < out[10, 8, 0]  # 绿边变回木色
+    assert tuple(out[1, 1, :3]) == (90, 110, 180)

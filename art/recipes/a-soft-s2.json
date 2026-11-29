@@ -80,6 +80,111 @@
       ],
       "negative": "open eyes, eyeballs, iris, pupils, blue eyes, sclera, eyelashes, eyeliner, outlined eyelids, eye sockets, cartoon ^ ^ eyes",
       "notes": "2026-11-29 第 2 版：眼睛改成和 E1 一致的闭眼缝"
+    },
+    {
+      "id": "L1",
+      "out": "a-plate-props.png",
+      "notes": "道具底图：拿掉猫，补全爪子下面的键帽（从右边三格外拷贝）、鼠标顶部、鼠标垫上沿和桌面",
+      "prompt": "wooden desk with a white mini mechanical keyboard, a blue mouse pad and a white computer mouse, clean object illustration",
+      "negative": "cat, paw, fur, hand, fingers, cable, wire, cord",
+      "mask": [
+        {"file": "art/work/a-soft/masks/props_holes.png"}
+      ],
+      "guides": [
+        {"keepOnly": {"file": "art/work/a-soft/masks/props_hull.png"}},
+        {"patch": {"file": "art/work/a-soft/masks/props_holes.png"}, "opaque": true, "noise": 2},
+        {"fill": [{"rect": [820, 650, 1100, 703]}, {"file": "art/work/a-soft/masks/props_holes.png", "op": "and"}], "color": "#F2BB8E", "noise": 4},
+        {"fill": [{"rect": [880, 705, 1080, 728]}, {"file": "art/work/a-soft/masks/props_holes.png", "op": "and"}], "color": "#7B8BB2"},
+        {"fill": [{"polygon": [[931, 742], [944, 722], [968, 711], [1000, 707], [1030, 709], [1056, 719], [1070, 738], [1070, 760], [931, 760]]}, {"file": "art/work/a-soft/masks/props_holes.png", "op": "and"}], "color": "#F2E6E1"},
+        {"stroke": [[944, 722], [968, 711], [1000, 707], [1030, 709], [1056, 719]], "color": "#5A4E55", "width": 3},
+        {"stroke": [[880, 704], [1075, 704]], "color": "#4A5A7E", "width": 3},
+        {"copy": {"rect": [605, 668, 748, 703]}, "offset": [-140, 0]}
+      ],
+      "strength": 0.45,
+      "feather": 4,
+      "pad": 60
+    },
+    {
+      "id": "L1b",
+      "out": "a-plate-props.png",
+      "source": "art/work/a-soft/candidates/L1/a-plate-props-s1.png",
+      "notes": "L1 选 s1（最干净），但模型画了一根鼠标线；鼠标会移动，固定的线会穿帮，这里抹掉",
+      "prompt": "plain light wooden desk surface with soft wood grain",
+      "negative": "cable, wire, cord",
+      "mask": [
+        {"polygon": [[803, 675], [850, 673], [880, 680], [897, 692], [906, 703], [893, 707], [878, 695], [850, 689], [803, 690]]}
+      ],
+      "guides": [
+        {"patch": {"polygon": [[803, 675], [850, 673], [880, 680], [897, 692], [906, 703], [893, 707], [878, 695], [850, 689], [803, 690]]}, "noise": 2}
+      ],
+      "strength": 0.35,
+      "feather": 3,
+      "pad": 40,
+      "minSide": 256
+    },
+    {
+      "id": "L2a",
+      "out": "a-plate-body.png",
+      "notes": "身体底图第 1 步（只用引导）：去掉头、两只前爪和尾巴。头后面平时被头挡住，用纯色加噪点；爪子留下的洞从胸前拷贝真实的毛。大片区域交给 SDXL 会画出猫脸（强度 ≥0.3 都出现过），所以这一步不调模型",
+      "prompt": "-",
+      "mask": [
+        {"group": [{"file": "art/work/a-soft/masks/head.png"}, {"polygon": [[430, 482], [520, 442], [620, 416], [720, 400], [820, 386], [950, 370], [960, 700], [430, 700]], "op": "and"}]},
+        {"group": [{"file": "art/work/a-soft/masks/paw_l.png"}, {"file": "art/work/a-soft/masks/paw_r.png"}, {"rect": [0, 0, 1536, 668], "op": "and"}]}
+      ],
+      "guides": [
+        {"keepOnly": [{"file": "art/work/a-soft/masks/cat.png"}, {"file": "art/work/a-soft/masks/head.png", "op": "sub"}, {"file": "art/work/a-soft/masks/paw_l.png", "op": "sub"}, {"file": "art/work/a-soft/masks/paw_r.png", "op": "sub"}, {"file": "art/work/a-soft/masks/tail.png", "op": "sub"}, {"group": [{"file": "art/work/a-soft/masks/head.png"}, {"polygon": [[430, 482], [520, 442], [620, 416], [720, 400], [820, 386], [950, 370], [960, 700], [430, 700]], "op": "and"}]}, {"group": [{"file": "art/work/a-soft/masks/paw_l.png"}, {"file": "art/work/a-soft/masks/paw_r.png"}, {"rect": [0, 0, 1536, 668], "op": "and"}]}, {"polygon": [[430, 482], [520, 442], [620, 416], [720, 400], [820, 386], [950, 370], [950, 0], [430, 0]], "op": "sub"}]},
+        {"fill": {"group": [{"file": "art/work/a-soft/masks/head.png"}, {"polygon": [[430, 482], [520, 442], [620, 416], [720, 400], [820, 386], [950, 370], [960, 700], [430, 700]], "op": "and"}]}, "color": "#EEDDD4", "noise": 6, "opaque": true},
+        {"copy": {"rect": [600, 595, 736, 668]}, "offset": [-136, 0], "within": {"group": [{"file": "art/work/a-soft/masks/paw_l.png"}, {"rect": [0, 0, 1536, 668], "op": "and"}]}},
+        {"copy": {"rect": [742, 600, 902, 668]}, "offset": [160, 0], "within": {"group": [{"file": "art/work/a-soft/masks/paw_r.png"}, {"rect": [0, 0, 1536, 668], "op": "and"}]}}
+      ],
+      "strength": 0
+    },
+    {
+      "id": "L2b",
+      "out": "a-plate-body.png",
+      "source": "art/work/a-soft/candidates/L2a/a-plate-body-guide.png",
+      "notes": "身体底图第 2 步：低强度融合爪子洞的接缝",
+      "prompt": "soft fluffy cream white long fur texture, painterly fur strands, warm soft shading",
+      "negative": "cat face, kitten, animal head, eyes, nose, ears, whiskers, paw, toes, keyboard, text, watermark",
+      "mask": [
+        {"group": [{"file": "art/work/a-soft/masks/paw_l.png"}, {"file": "art/work/a-soft/masks/paw_r.png"}, {"rect": [0, 0, 1536, 668], "op": "and"}]}
+      ],
+      "strength": 0.3,
+      "feather": 8,
+      "pad": 60
+    },
+    {
+      "id": "L1c",
+      "out": "a-plate-props-nomouse.png",
+      "source": "art/inbox/a-soft/a-plate-props.png",
+      "notes": "去掉鼠标的道具底图：鼠标单独成层，跟着光标在鼠标垫上移动，下面要露出完整的鼠标垫。鼠标垫是均匀的蓝色，只用扩散填充（SDXL 在这里会画出猫脸）",
+      "prompt": "plain blue fabric mouse pad surface, soft painterly texture, flat even color",
+      "negative": "mouse, computer mouse, object, cable, text, watermark",
+      "mask": [
+        {"file": "art/work/a-soft/masks-props/mouse_full.png"}
+      ],
+      "guides": [
+        {"patch": {"file": "art/work/a-soft/masks-props/mouse_hole.png"}, "noise": 2, "opaque": true, "from": {"group": [{"file": "art/work/a-soft/masks-props/mousepad_full.png"}, {"rect": [0, 710, 1536, 1024], "op": "and"}]}},
+        {"stroke": [[880, 704], [1075, 704]], "color": "#4A5A7E", "width": 3}
+      ],
+      "strength": 0,
+      "feather": 5,
+      "pad": 50,
+      "minSide": 256
+    },
+    {
+      "id": "L3",
+      "out": "a-head.png",
+      "notes": "头部底图：只保留头，去掉两只耳朵（耳朵单独成层，可以转动）；耳根在头顶圆弧以内的部分从额头的毛扩散填充，圆弧以外透明",
+      "prompt": "-",
+      "mask": [
+        {"group": [{"group": [{"file": "art/work/a-soft/masks/ear_l.png"}, {"file": "art/work/a-soft/masks/ear_r.png"}]}, {"ellipse": [712, 440, 232, 222], "op": "and"}]}
+      ],
+      "guides": [
+        {"keepOnly": [{"file": "art/work/a-soft/masks/head.png"}, {"group": [{"file": "art/work/a-soft/masks/ear_l.png"}, {"file": "art/work/a-soft/masks/ear_r.png"}], "op": "sub"}, {"group": [{"group": [{"file": "art/work/a-soft/masks/ear_l.png"}, {"file": "art/work/a-soft/masks/ear_r.png"}]}, {"ellipse": [712, 440, 232, 222], "op": "and"}]}, {"group": [{"rect": [0, 0, 1536, 330]}, {"ellipse": [712, 440, 232, 222], "op": "sub"}], "op": "sub"}]},
+        {"patch": {"group": [{"group": [{"file": "art/work/a-soft/masks/ear_l.png"}, {"file": "art/work/a-soft/masks/ear_r.png"}]}, {"ellipse": [712, 440, 232, 222], "op": "and"}]}, "opaque": true, "noise": 4, "from": [{"file": "art/work/a-soft/masks/head.png"}, {"group": [{"file": "art/work/a-soft/masks/ear_l.png"}, {"file": "art/work/a-soft/masks/ear_r.png"}], "op": "sub"}]}
+      ],
+      "strength": 0
     }
   ]
 }

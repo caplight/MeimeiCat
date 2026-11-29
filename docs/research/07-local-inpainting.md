@@ -35,6 +35,7 @@ Claude 本身不能生成位图，Anthropic 也没有图像生成模型；Claude
 | 模型 | `diffusers/stable-diffusion-xl-1.0-inpainting-0.1`（fp16） | CreativeML Open RAIL++-M | SDXL 专用局部重绘模型，约 7 GB |
 | VAE | `madebyollin/sdxl-vae-fp16-fix` | MIT | 避免 SDXL 原版 VAE 在 fp16 下出现 NaN（黑图） |
 | 显存策略 | `enable_model_cpu_offload()` | — | 4060 Ti 8 GB 够用：各组件按需搬上 GPU |
+| 部件分割（S3） | `facebook/sam2.1-hiera-large`（经 transformers，需要 torchvision） | Apache-2.0 | 约 860 MB，见 §9 |
 
 ## 4. 算法（`inpaint_core.py`）
 
@@ -53,9 +54,10 @@ Claude 本身不能生成位图，Anthropic 也没有图像生成模型；Claude
 | 项 | 位置 |
 | --- | --- |
 | Python 虚拟环境 | `G:\ArtTools\venv`（Python 3.12，PyTorch CUDA 12.8 版） |
-| 模型缓存 `HF_HOME` | `G:\RustCache\huggingface`（脚本默认值，可用环境变量覆盖） |
+| 模型缓存 `HF_HOME` | `G:\RustCache\huggingface`（脚本默认值，可用环境变量覆盖；SDXL 约 6.8 GB，SAM 2.1 约 0.9 GB） |
 | pip 缓存 | `G:\RustCache\pip` |
 | 依赖清单 | `tools/art/requirements.txt` |
+| 单元测试临时目录 | `art/work/.pytest-tmp`（`tools/art/tests/conftest.py` 设置，不写 C 盘） |
 
 安装（首次）：
 
@@ -119,3 +121,43 @@ G:\ArtTools\venv\Scripts\python.exe -m pytest tools/art/tests -q                
 | 强度 | 0.5 | 0.45（E1、E2）；E4 因为要画张开的嘴，保持 0.55 |
 
 E4 打哈欠的眼睛也换成同样的闭眼缝。
+
+## 9. 拆层（S3，2026-11-29，A 套）
+
+### 9.1 新增的工具
+
+| 文件 | 作用 |
+| --- | --- |
+| `tools/art/segment.py` + `parts_core.py` | 用 **SAM 2.1 large**（`facebook/sam2.1-hiera-large`，Apache-2.0，约 860 MB，经 transformers 调用，需要 torchvision）按配方分割部件；支持推导（整只猫 − 头 − 爪 …）、补洞、平滑、外扩、闭运算、**拟合被挡住的桌沿上沿** |
+| `inpaint_core.py` 新增 | 遮罩可读文件、可分组、可求交；引导新增 `copy`（拷贝平移，可限定目标区域）、`keepOnly`（只保留某区域）、`fill`/`patch` 的 `opaque` 和 `noise`、`patch` 的 `from`（只从指定区域取色）；`strength: 0` 表示只用引导、不调模型 |
+| `clean_master.py --despill` | 去掉生成时铺底的绿色渗进来的边（`remove_spill`） |
+| `compose_preview.py` | 用部件拼出几种姿势，验证分层（正式的 rig viewer 是 T006-11） |
+| 配方 | `art/recipes/a-soft-parts.json`（母版上的部件）、`a-soft-parts-props.json`（道具底图上的鼠标）、`a-soft-s2.json`（L1、L1b、L1c、L2a、L2b、L3） |
+
+### 9.2 产出（`art/inbox/a-soft/`，只在本地）
+
+| 文件 | 内容 | 做法 |
+| --- | --- | --- |
+| `a-plate-props.png` | 桌子、键盘、鼠标垫、鼠标，猫拿掉，被挡住的部分补全 | 键帽从右边三格外原样拷贝（键距约 46.7 px）；桌沿用拟合的上沿补全；鼠标顶部和垫子上沿画引导；SDXL 0.45；再抹掉模型自己加的鼠标线；去绿边 |
+| `a-plate-props-nomouse.png` | 同上，但没有鼠标（鼠标单独成层，随光标移动） | 只从鼠标垫取色扩散填充，不调模型 |
+| `a-plate-body.png` | 身体（去掉头、两只前爪、尾巴） | 头后面纯色加噪点（平时被头挡住）；爪子留下的洞从胸前拷贝真实的毛，SDXL 0.3 融合接缝 |
+| `a-head.png` | 头（去掉两只耳朵，耳根补平） | 只从头部取色扩散填充，不调模型 |
+| 尾巴、耳朵、爪子、鼠标 | 直接按 SAM 遮罩从母版（或道具底图）抠出 | 不需要补全 |
+
+### 9.3 爪子变体不再单独生成（P1–P3）
+
+拆层以后，「左爪抬起」「右爪离开鼠标去敲键盘」都只是**同一个爪子图层的平移**：下面露出来的键盘、鼠标、桌面和身体的毛都已经补全。`compose_preview.py` 拼出的效果自然，所以 P1–P3 不再生成单独的图，按键时的「按下」也用位移表现。这和 SPEC-006 §5「右爪：在鼠标上、在键盘上抬、在键盘上按」一致，只是实现方式从「换图」变成了「移图层」，由 S5 的 `rig.json` 描述。
+
+### 9.4 SDXL 局部重绘的边界（本轮的教训）
+
+| 场景 | 结果 | 结论 |
+| --- | --- | --- |
+| 小区域、有明确结构（眼睛、键帽接缝、鼠标边缘） | 好 | 草图引导加中等强度 |
+| **大片均匀区域**（头后面的身体、整块鼠标垫） | 强度 ≥ 0.3 就会画出猫脸，甚至出现图库水印 | 不调模型：纯色加噪点、扩散填充，或从附近拷贝真实纹理 |
+| 生成时铺的绿色背景 | 会渗进靠近透明区的边缘 | 只含无绿色内容的图层用 `--despill` 清理 |
+
+### 9.5 已知的小问题（留给 S4 统一清理）
+
+- 部件遮罩是二值的，描边外圈的抗锯齿像素在拼合时换成了下层颜色：默认姿势与母版有 1.03% 的像素不同，集中在部件边缘，按实际显示大小看不出来。
+- 鼠标垫上沿中间略有不平；桌沿局部有极淡的偏色；身体遮罩还有几粒描边碎点。
+

@@ -23,8 +23,8 @@
 - [x] T006-04 👤 生成风格候选（8 张）
 - [ ] T006-05 🤖 S-P 占位 skin（`placeholder`，满足同一套契约；**可以立即开始**）
 - [x] T006-06 👤 Gate 1 → 四套都保留（N-4）
-- [x] T006-12 🤖 本地局部重绘管线 `tools/art/inpaint.py`（SDXL inpainting，research/07）
-- [ ] T006-10 🤖 S4 通用工具脚本（🟨 已有：补封闭小洞 `tools/art/clean_master.py`）：alpha 清理（主体补成 255）、三背景检查、atlas、色板 ΔE、PROVENANCE 生成（四套共用）
+- [x] T006-12 🤖 本地局部重绘管线 `tools/art/inpaint.py`（SDXL inpainting）和部件分割 `tools/art/segment.py`（SAM 2.1），见 research/07
+- [ ] T006-10 🤖 S4 通用工具脚本（🟨 已有：补封闭小洞、去绿边 `tools/art/clean_master.py`）：alpha 清理（主体补成 255）、三背景检查、atlas、色板 ΔE、PROVENANCE 生成（四套共用）
 - [ ] T006-11 🤖 rig viewer（支持切换 skin）和**按 skin 参数化**的契约测试
 - [ ] T006-13 🤖 S6 图标（从第一套完成的形象派生，`tauri icon`）和托盘图标像素对齐
 - [ ] T006-14 👤 Gate 4 图标批准
@@ -35,9 +35,9 @@
 | 步骤 | A `a-soft` | B `b-cel` | C `c-flat` | D `d-watercolor` |
 | --- | --- | --- | --- | --- |
 | T006-20 🤖 推荐母版 → 👤 确认 | [x] A-1（👤 2026-11-29） | [ ] | [ ] | [ ] |
-| T006-21 🤖 S2 设定图和变体的提示词 → 👤 生成 | 🟨 M1 ✅（👤 ChatGPT）；E1–E4 ✅（🤖 本地局部重绘）；P1–P3、L1–L4 进行中 | [ ] | [ ] | [ ] |
+| T006-21 🤖 S2 设定图和变体的提示词 → 👤 生成 | ✅ M1（👤 ChatGPT）；E1–E4、底图（🤖 本地）；P1–P3 改为平移爪子图层（research/07 §9.3） | [ ] | [ ] | [ ] |
 | T006-22 👤 Gate 2 身份清单 | [ ] | [ ] | [ ] | [ ] |
-| T006-23 🤖 S3 分层和变体对齐 | [ ] | [ ] | [ ] | [ ] |
+| T006-23 🤖 S3 分层和变体对齐 | 🟨 部件遮罩、道具/身体/头底图 ✅；五官叠层、边缘清理待做 | [ ] | [ ] | [ ] |
 | T006-24 🤖 S4 清理、打包、PROVENANCE（C：提升对比度；D：软边收紧） | [ ] | [ ] | [ ] | [ ] |
 | T006-25 🤖 S5 `rig.json`，契约测试通过 | [ ] | [ ] | [ ] | [ ] |
 | T006-26 👤 Gate 3 灵动感 → 🤖 调参 → `status: ready` | [ ] | [ ] | [ ] | [ ] |
