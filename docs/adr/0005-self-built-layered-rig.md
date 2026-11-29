@@ -65,3 +65,10 @@ Q-3 的答复是「尽量用 AI 生成」。调研结论（research/03）：
 ## 重新评估条件
 
 如果 Gate 3（灵动感评审）**连续两次**因为形变质量不通过，就评估 iki，或者约稿 Live2D 模型。由于渲染器在 `Renderer` 端口后面，替换时域层不需要改动。
+
+## 实施记录（2026-11-29，A 套首次落地）
+
+- 实现：`src/rig/rig.ts`（解析与求值，纯函数）、`src/renderer/rigRenderer.ts`（Pixi）。部件位置来自导出脚本生成的 `parts.json`，`rig.json` 只写轴心、父子关系、绑定、命中形状和锚点。
+- 通道合成：`x`、`y`、`rotation`（度）相加；`scaleX`、`scaleY` 按相对 1 的偏移量相加；**`alpha` 相乘**，这样「只在键盘上 且 没按键时显示」这类条件可以用两条绑定表达。
+- 暂未实现 `frame`、`skewX`、`mesh` 通道和 `physics`（绳子尾巴）：A 套的表情切换用多个图层的 `alpha` 交叉淡化代替 `frame`，尾巴用整体旋转。
+- 新增 `unboundParams`：没有绑定的 PetParam 必须写明原因，契约测试检查。

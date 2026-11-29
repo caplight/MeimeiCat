@@ -1,0 +1,8 @@
+{
+  "notes": "ChatGPT 生成的左爪抬起图（已按 SIFT 对齐到母版坐标，见 research/07 §10）上的部件",
+  "source": "art/work/a-soft/a-pawL-up-aligned.png",
+  "outDir": "art/work/a-soft/masks-pawL-up",
+  "parts": [
+    {"id": "paw_l_up", "box": [455, 550, 612, 668], "points": [[522, 610]], "fillHoles": true, "grow": 2}
+  ]
+}

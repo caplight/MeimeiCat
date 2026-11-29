@@ -48,6 +48,10 @@
 | 人工 | 窗口、焦点、权限、手感 | [manual-acceptance-checklist](manual-acceptance-checklist.md) | 结果记录在 `acceptance-records/` |
 | 性能 | CPU、内存、帧率 | 采样脚本（SPEC-007） | 对照 NFR-PERF-001 |
 
+**开发模拟环境**：`pnpm dev` 后打开 `http://localhost:1420/dev/harness.html`。它用 `@tauri-apps/api/mocks` 模拟窗口和 IPC，把浏览器的鼠标和键盘事件转成 Rust 会推送的样本，可以在普通浏览器（包括 Claude 的内置浏览器）里调试渲染和交互。棋盘格背景用来检查透明边缘；数字键 1/2 切换 100%/50% 缩放。它不进入生产构建。
+
+**开发构建的错误浮层**：未捕获的异常和 Promise 拒绝会以红色浮层显示在桌宠窗口底部（`src/main.ts`），弥补桌宠 WebView 看不到控制台的问题。
+
 **测试替身**：`FakeClock`、`SeededRng`、`FakeKeyboardSource`、`FakeCursorSource`、`FakeWindowController`、`RecordingRenderer`。
 
 **测试规则**：

@@ -80,7 +80,8 @@ describe('PetBrain', () => {
   it('没有光标样本时也能运行（Rust 还没推送第一帧）', () => {
     const brain = new PetBrain(new SeededRng(1), () => head);
     const r = run(brain, 0, 200, null);
-    expect(r.params.headYaw).toBe(0);
+    // 只剩待机微动（PLAN-005 §2：±0.03），没有看向任何方向
+    expect(Math.abs(r.params.headYaw)).toBeLessThanOrEqual(0.03);
     expect(r.mode).toBe('idle');
   });
 });
@@ -239,5 +240,46 @@ describe('PetBrain · 默认键盘锚点', () => {
     const glyph = out.particles.find((p) => p.kind === 'glyph')!;
     expect(glyph.label).toBe('Q');
     expect(glyph.y0).toBeGreaterThan(head.center.y + head.radius);
+  });
+});
+
+describe('PetBrain · 待机灵动（SPEC-005）', () => {
+  it('REQ-IDLE-001 10 s 内会眨眼（眼睛开度降到 0.2 以下），但大部分时间睁着', () => {
+    const brain = new PetBrain(new SeededRng(3), () => head);
+    const opens: number[] = [];
+    for (let t = 0; t <= 10_000; t += 1000 / 60) {
+      opens.push(brain.tick(t, { pointer: sample(600, 175) }).params.eyeOpenL);
+    }
+    expect(Math.min(...opens)).toBeLessThan(0.2);
+    expect(opens.filter((v) => v > 0.95).length / opens.length).toBeGreaterThan(0.85);
+  });
+
+  it('REQ-IDLE-002 呼吸参数持续起伏', () => {
+    const brain = new PetBrain(new SeededRng(3), () => head);
+    const breath: number[] = [];
+    for (let t = 0; t <= 5_000; t += 1000 / 60)
+      breath.push(brain.tick(t, { pointer: null }).params.breath);
+    expect(Math.max(...breath) - Math.min(...breath)).toBeGreaterThan(0.8);
+  });
+
+  it('REQ-IDLE-005 睡着后闭眼', () => {
+    const brain = new PetBrain(new SeededRng(3), () => head);
+    const r = run(brain, 0, 9 * 60_000, sample(600, 175), 10);
+    expect(r.mode).toBe('sleeping');
+    expect(r.params.eyeOpenL).toBe(0);
+    expect(r.params.eyeOpenR).toBe(0);
+  });
+
+  it('REQ-IDLE-006 被叫醒时打一个哈欠（张嘴），1.5 s 后回到 tracking', () => {
+    const brain = new PetBrain(new SeededRng(3), () => head);
+    run(brain, 0, 9 * 60_000, sample(600, 175), 10);
+    const wakeAt = 9 * 60_000 + 100;
+    const outs = [];
+    for (let t = wakeAt; t <= wakeAt + 1_700; t += 1000 / 60) {
+      outs.push(brain.tick(t, { pointer: sample(610, 175) }));
+    }
+    expect(outs[0]!.mode).toBe('waking');
+    expect(Math.max(...outs.map((o) => o.params.mouthOpen))).toBeGreaterThan(0.5);
+    expect(outs.at(-1)!.mode).toBe('tracking');
   });
 });

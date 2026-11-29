@@ -1,0 +1,10 @@
+{
+  "notes": "A 套道具底图上的部件分割（T006-23）：鼠标要单独成层，才能跟着光标在鼠标垫上移动",
+  "source": "art/inbox/a-soft/a-plate-props.png",
+  "outDir": "art/work/a-soft/masks-props",
+  "parts": [
+    {"id": "mouse_full", "box": [920, 696, 1082, 806], "points": [[1000, 760], [1000, 715]], "fillHoles": true, "grow": 2},
+    {"id": "mouse_hole", "derive": {"from": "mouse_full"}, "grow": 7, "notes": "补鼠标垫时的范围：把鼠标的描边和阴影一起包进来"},
+    {"id": "mousepad_full", "box": [846, 692, 1174, 830], "points": [[880, 780], [1130, 790]], "negative": [[1000, 760]], "fillHoles": true}
+  ]
+}
