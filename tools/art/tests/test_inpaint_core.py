@@ -274,3 +274,13 @@ def test_T006_21_apply_guides_fill_paints_shape_with_color():
     out = apply_guides(img, [{"fill": {"rect": [0, 0, 10, 10]}, "color": "#FF0000"}])
     assert tuple(out[5, 5, :3]) == (255, 0, 0)
     assert tuple(out[15, 15, :3]) == (255, 255, 255)
+
+
+def test_T006_21_apply_guides_patch_noise_is_deterministic_and_local():
+    img = _rgba(40, 40, (150, 120, 110), 255)
+    g = [{"patch": {"rect": [10, 10, 30, 30]}, "noise": 8}]
+    a = apply_guides(img, g)
+    b = apply_guides(img, g)
+    assert np.array_equal(a, b)  # 固定种子，可复现
+    assert a[10:30, 10:30, :3].std() > 2  # 形状内有纹理
+    assert np.array_equal(a[0:5, 0:5], img[0:5, 0:5])  # 形状外不变

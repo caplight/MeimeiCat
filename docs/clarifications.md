@@ -84,3 +84,4 @@
 | A-7（执行） | A 套母版选哪张 | 🤖 推荐 **A-2**：左前爪悬在键盘上方，和键盘分开，便于拆层和做按下变体；四周有留白；线条和桌沿更清晰；半透明边缘更少。⏳ 等 👤 确认 | `art/prompts/02-a-soft-s2.md` |
 | A-7（答复） | A 套母版选哪张 | **用 A-1**（不采纳 🤖 推荐的 A-2）。🤖 据此调整提示词：M1 额外去掉四周光晕、耳朵上方留边；母版里左爪搭在键盘上，算作「按下」，P1 改为生成「左爪抬起」`a-pawL-up.png` | `art/prompts/02-a-soft-s2.md`；TASKS-006 T006-20 |
 | N-7 | 「Claude 有生成图片的管线或模型吗？」→ 🤖 说明 Claude 不能直接出图，推荐 M1 用 ChatGPT、其余变体用本地 SDXL 局部重绘 | **「按照你推荐的来，搭一套」**；M1 由 👤 用 ChatGPT 做好后放进 `art/inbox/a-soft/` | research/07-local-inpainting；`tools/art/`；PLAN-006 S2；TASKS-006 T006-21 |
+| N-8 | A 套 E1–E4 评审 | **「闭眼和眯眼有点太用力」**，提供真实闭眼照片 `closed-eyes.jpg`、`closed-eyes2.jpg`（只在本地）→ 🤖 改成照片里那种藏在毛里的短斜细缝，E4 的眼睛同步修改 | research/07 §8 第 2 轮；`art/recipes/a-soft-s2.json` |

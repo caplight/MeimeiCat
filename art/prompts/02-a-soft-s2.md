@@ -175,3 +175,4 @@
 | --- | --- | --- | --- |
 | `a-master.png` | 2026-11-29 | — | 👤 ChatGPT，M1 提示词 |
 | `a-eyes-closed.png` 等 E1–E4 | 2026-11-29 | 每个 6–8 个种子 | 🤖 本地局部重绘，参数见同名 `.provenance.json` |
+| `a-eyes-closed.png`、`a-eyes-happy.png`、`a-yawn.png`（第 2 版） | 2026-11-29 | 每个 8–12 个候选 | 👤 反馈「太用力」→ 按真实闭眼照片改成细缝，见 research/07 §8 第 2 轮 |

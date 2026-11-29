@@ -9,41 +9,38 @@
     {
       "id": "E1",
       "out": "a-eyes-closed.png",
-      "prompt": "sleeping cat with closed eyelids, thin dark curved eyelid lines with small eyelashes, fluffy fur around",
+      "prompt": "cat with peacefully closed eyes, thin short subtle closed-eye slits hidden in soft gray fur, relaxed calm face",
       "mask": [
-        {"ellipse": [636, 411, 44, 34]},
-        {"ellipse": [789, 415, 44, 34]}
+        {"ellipse": [636, 411, 52, 42]},
+        {"ellipse": [789, 415, 52, 42]}
       ],
-      "strength": 0.5,
+      "strength": 0.45,
       "guides": [
-        {"patch": {"ellipse": [636, 411, 40, 30]}},
-        {"patch": {"ellipse": [789, 415, 40, 30]}},
-        {"fill": {"polygon": [[602, 407], [617, 420], [636, 426], [655, 423], [670, 414], [672, 400], [655, 383], [636, 379], [617, 383], [600, 398]]}, "color": "#A58B82"},
-        {"fill": {"polygon": [[756, 416], [771, 425], [790, 428], [809, 420], [823, 408], [826, 400], [808, 386], [790, 383], [771, 387], [754, 402]]}, "color": "#A88F84"},
-        {"stroke": [[602, 407], [617, 420], [636, 426], [655, 423], [670, 414]], "color": "#4A3A40", "width": 4},
-        {"stroke": [[756, 416], [771, 425], [790, 428], [809, 420], [823, 408]], "color": "#4A3A40", "width": 4}
+        {"patch": {"ellipse": [636, 411, 46, 36]}, "noise": 6},
+        {"patch": {"ellipse": [789, 415, 46, 36]}, "noise": 6},
+        {"stroke": [[610, 404], [624, 412], [638, 417], [652, 419], [664, 420]], "color": "#6E5C5E", "width": 3},
+        {"stroke": [[816, 405], [803, 414], [789, 418], [775, 421], [762, 423]], "color": "#6E5C5E", "width": 3}
       ],
-      "negative": "open eyes, eyeballs, iris, pupils, blue eyes, glowing eyes, sclera",
-      "notes": "2026-11-29 扫参：strength 0.4–0.72 × 种子 1–8；0.5 的 s4（带睫毛）和 s2 最好。强度 ≥0.7 时模型会把睁眼画回来"
+      "negative": "open eyes, eyeballs, iris, pupils, blue eyes, sclera, eyelashes, eyeliner, outlined eyelids, eye sockets, cartoon ^ ^ eyes",
+      "notes": "2026-11-29 第 2 版：需求方反馈第 1 版「太用力」，按照片 closed-eyes*.jpg 改为短、细、斜的闭眼缝，去掉睫毛和眼眶轮廓"
     },
     {
       "id": "E2",
       "out": "a-eyes-happy.png",
-      "prompt": "happy blissful cat with eyes closed in upward curved arcs like ^ ^, smiling contentedly while being petted",
+      "prompt": "content cat being petted, eyes gently squinted shut into thin slightly upward-curved slits, cheeks softly raised, relaxed happy face",
       "mask": [
-        {"ellipse": [636, 411, 46, 36]},
-        {"ellipse": [789, 415, 46, 36]}
+        {"ellipse": [636, 411, 52, 42]},
+        {"ellipse": [789, 415, 52, 42]}
       ],
-      "strength": 0.5,
+      "strength": 0.45,
       "guides": [
-        {"patch": {"ellipse": [636, 411, 40, 30]}},
-        {"patch": {"ellipse": [789, 415, 40, 30]}},
-        {"fill": {"polygon": [[604, 422], [618, 408], [636, 402], [654, 406], [668, 420], [672, 400], [655, 383], [636, 379], [617, 383], [600, 398]]}, "color": "#A58B82"},
-        {"fill": {"polygon": [[757, 424], [772, 410], [790, 405], [808, 409], [821, 422], [826, 400], [808, 386], [790, 383], [771, 387], [754, 402]]}, "color": "#A88F84"},
-        {"stroke": [[604, 422], [618, 408], [636, 402], [654, 406], [668, 420]], "color": "#4A3A40", "width": 5},
-        {"stroke": [[757, 424], [772, 410], [790, 405], [808, 409], [821, 422]], "color": "#4A3A40", "width": 5}
+        {"patch": {"ellipse": [636, 411, 46, 36]}, "noise": 6},
+        {"patch": {"ellipse": [789, 415, 46, 36]}, "noise": 6},
+        {"stroke": [[610, 407], [624, 406], [638, 408], [652, 412], [664, 419]], "color": "#6E5C5E", "width": 3},
+        {"stroke": [[816, 408], [803, 407], [789, 409], [775, 414], [762, 421]], "color": "#6E5C5E", "width": 3}
       ],
-      "negative": "open eyes, eyeballs, iris, pupils, blue eyes, glowing eyes, sclera"
+      "negative": "open eyes, eyeballs, iris, pupils, blue eyes, sclera, eyelashes, eyeliner, outlined eyelids, eye sockets, cartoon ^ ^ eyes",
+      "notes": "2026-11-29 第 2 版：按照片 closed-eyes2.jpg（被摸时）改为微微上拱的细缝"
     },
     {
       "id": "E3",
@@ -67,23 +64,22 @@
       "out": "a-yawn.png",
       "prompt": "cat yawning widely with open mouth, dark pink inside of mouth, small pink tongue, eyes squeezed shut",
       "mask": [
-        {"ellipse": [636, 411, 44, 34]},
-        {"ellipse": [789, 415, 44, 34]},
+        {"ellipse": [636, 411, 52, 42]},
+        {"ellipse": [789, 415, 52, 42]},
         {"ellipse": [712, 514, 42, 38]}
       ],
       "strength": 0.55,
       "guides": [
-        {"patch": {"ellipse": [636, 411, 40, 30]}},
-        {"patch": {"ellipse": [789, 415, 40, 30]}},
-        {"fill": {"polygon": [[602, 407], [617, 420], [636, 426], [655, 423], [670, 414], [672, 400], [655, 383], [636, 379], [617, 383], [600, 398]]}, "color": "#A58B82"},
-        {"fill": {"polygon": [[756, 416], [771, 425], [790, 428], [809, 420], [823, 408], [826, 400], [808, 386], [790, 383], [771, 387], [754, 402]]}, "color": "#A88F84"},
-        {"stroke": [[602, 407], [617, 420], [636, 426], [655, 423], [670, 414]], "color": "#4A3A40", "width": 4},
-        {"stroke": [[756, 416], [771, 425], [790, 428], [809, 420], [823, 408]], "color": "#4A3A40", "width": 4},
+        {"patch": {"ellipse": [636, 411, 46, 36]}, "noise": 6},
+        {"patch": {"ellipse": [789, 415, 46, 36]}, "noise": 6},
+        {"stroke": [[610, 404], [624, 412], [638, 417], [652, 419], [664, 420]], "color": "#6E5C5E", "width": 3},
+        {"stroke": [[816, 405], [803, 414], [789, 418], [775, 421], [762, 423]], "color": "#6E5C5E", "width": 3},
         {"fill": {"ellipse": [712, 514, 26, 24]}, "color": "#7E3E4A"},
         {"fill": {"ellipse": [712, 527, 14, 9]}, "color": "#E3899A"},
         {"stroke": [[686, 507], [698, 492], [712, 489], [726, 492], [738, 507]], "color": "#4A3A40", "width": 3}
       ],
-      "negative": "open eyes, eyeballs, iris, pupils, blue eyes, glowing eyes, sclera"
+      "negative": "open eyes, eyeballs, iris, pupils, blue eyes, sclera, eyelashes, eyeliner, outlined eyelids, eye sockets, cartoon ^ ^ eyes",
+      "notes": "2026-11-29 第 2 版：眼睛改成和 E1 一致的闭眼缝"
     }
   ]
 }

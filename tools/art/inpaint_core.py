@@ -220,7 +220,7 @@ def fill_enclosed_holes(
 def apply_guides(rgba: np.ndarray, guides: list[dict[str, Any]]) -> np.ndarray:
     """在生成前往母版上画引导（只改 RGB，不改透明度，不修改输入）。
 
-    patch：用周围像素向内扩散填平形状（OpenCV Telea，例如先抹掉睁开的眼睛）；
+    patch：用周围像素向内扩散填平形状（OpenCV Telea，例如先抹掉睁开的眼睛），noise=噪点强度；
     fill：用指定颜色填满形状（例如半闭眼的上眼皮、张开的嘴）；
     stroke：画一条折线（例如闭眼线），color=#RRGGBB，width=像素。
     模型再以较低强度把引导「画成」这套画风。
@@ -228,7 +228,7 @@ def apply_guides(rgba: np.ndarray, guides: list[dict[str, Any]]) -> np.ndarray:
     out = rgba.copy()
     h, w = out.shape[:2]
     for g in guides:
-        if "patch" in g and len(g) == 1:
+        if "patch" in g and set(g) <= {"patch", "noise"}:
             m = mask_from_shapes((w, h), [g["patch"]])
             if not (_dilate(m, 6) & ~m).any():
                 raise ValueError(f"patch 周围没有可取色的像素：{g}")
@@ -237,6 +237,10 @@ def apply_guides(rgba: np.ndarray, guides: list[dict[str, Any]]) -> np.ndarray:
             filled = cv2.inpaint(
                 np.ascontiguousarray(out[..., :3]), m.astype(np.uint8) * 255, 9, cv2.INPAINT_TELEA
             )
+            amp = float(g.get("noise", 0))
+            if amp > 0:  # 轻微的灰度噪点，给模型一点「毛发」纹理可以延续
+                grain = np.random.default_rng(0).normal(0.0, amp, (h, w, 1)).astype(np.float32)
+                filled = np.clip(filled.astype(np.float32) + grain, 0, 255).astype(np.uint8)
             out[..., :3][m] = filled[m]
         elif "fill" in g and set(g) <= {"fill", "color"}:
             m = mask_from_shapes((w, h), [g["fill"]])
