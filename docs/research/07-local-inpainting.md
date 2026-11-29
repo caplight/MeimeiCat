@@ -64,7 +64,7 @@ Claude 本身不能生成位图，Anthropic 也没有图像生成模型；Claude
 ```powershell
 $env:HTTPS_PROXY = 'http://127.0.0.1:7890'; $env:PIP_CACHE_DIR = 'G:\RustCache\pip'
 G:\python312\python.exe -m venv G:\ArtTools\venv
-G:\ArtTools\venv\Scripts\python.exe -m pip install torch --index-url https://download.pytorch.org/whl/cu128
+G:\ArtTools\venv\Scripts\python.exe -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
 G:\ArtTools\venv\Scripts\python.exe -m pip install -r tools/art/requirements.txt
 ```
 
