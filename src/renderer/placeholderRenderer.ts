@@ -3,15 +3,16 @@
  * 正式美术完成后由 PixiRigRenderer（rig.json）替换；接口保持一致。
  *
  * 2.5D 视差：头部整体位移 + 五官额外位移（五官「更靠前」），从而形成转头的立体感。
- * 图层：root（不缩放）= scene（按缩放比例缩放的猫和道具）+ fx（粒子，坐标已是窗口局部逻辑 px）。
- * 键帽文字用 Text 对象池（按粒子 id 复用），避免每帧创建对象。
+ * 图层：root（不缩放）= scene（按缩放比例缩放的猫和道具）+ fx（粒子，见 FxLayer）。
  */
-import { Container, Graphics, Text } from 'pixi.js';
+import { Container, Graphics } from 'pixi.js';
 import { scaleShape, type HitShape } from '../domain/hit/hitTest';
 import type { HeadGeometry } from '../domain/motion/lookAt';
 import type { PetParams } from '../domain/params';
 import type { Point } from '../domain/hit/hitTest';
-import { glyphVisual, heartVisual, type Particle } from '../domain/particles/particles';
+import type { Particle } from '../domain/particles/particles';
+import { FxLayer } from './fxLayer';
+import type { PetRenderer } from './petRenderer';
 
 const C = {
   body: 0xf1ebe4,
@@ -23,7 +24,6 @@ const C = {
   pad: 0x6b7aa1,
   paw: 0xfbf8f4,
 };
-const HEART_TINTS = [0xff6b9a, 0xff8fb1, 0xf25c84];
 
 /** 视差与幅度（逻辑 px / 弧度）——占位用，正式值写在 rig.json */
 const RIG = {
@@ -39,7 +39,6 @@ const RIG = {
   irisY: 5,
   mouseRangeX: 26,
   mouseRangeY: 8,
-  heartSize: 11,
   tailRad: 0.35,
   breathScale: 0.02,
   breathHeadPx: 2,
@@ -69,12 +68,10 @@ function ear(points: number[], pivot: { x: number; y: number }): Graphics {
   return g;
 }
 
-export class PlaceholderRenderer {
+export class PlaceholderRenderer implements PetRenderer {
   readonly root = new Container();
   private readonly scene = new Container();
-  private readonly fx = new Container();
-  private readonly fxShapes = new Graphics();
-  private readonly glyphTexts = new Map<number, Text>();
+  private readonly fx = new FxLayer();
   private readonly leftPaw = new Graphics();
   private readonly body = new Container();
   private readonly head = new Container();
@@ -127,8 +124,7 @@ export class PlaceholderRenderer {
     this.head.addChild(this.earL, this.earR, skull, this.face);
 
     this.scene.addChild(this.body, props, this.leftPaw, this.mouse, this.head);
-    this.fx.addChild(this.fxShapes);
-    this.root.addChild(this.scene, this.fx);
+    this.root.addChild(this.scene, this.fx.root);
   }
 
   /** REQ-SHELL-014：形象按比例缩放；几何查询结果同步缩放到窗口局部坐标 */
@@ -160,9 +156,7 @@ export class PlaceholderRenderer {
 
     this.drawEyes(p);
     this.drawPaws(p);
-    this.fxShapes.clear();
-    this.drawHearts(particles, now);
-    this.drawGlyphs(particles, now);
+    this.fx.draw(particles, now, this.scale);
   }
 
   private drawEyes(p: PetParams): void {
@@ -225,62 +219,6 @@ export class PlaceholderRenderer {
       .stroke({ width: 2, color: C.outline });
   }
 
-  /** 爱心：两个圆加一个三角，按粒子的缩放和透明度绘制 */
-  private drawHearts(particles: ReadonlyArray<Particle>, now: number): void {
-    for (const p of particles) {
-      if (p.kind !== 'heart') continue;
-      const v = heartVisual(p, now);
-      const r = RIG.heartSize * v.scale * this.scale;
-      if (r <= 0.1 || v.alpha <= 0) continue;
-      const color = HEART_TINTS[p.tint % HEART_TINTS.length]!;
-      this.fxShapes
-        .circle(v.x - r * 0.5, v.y - r * 0.2, r * 0.58)
-        .circle(v.x + r * 0.5, v.y - r * 0.2, r * 0.58)
-        .poly([v.x - r * 1.05, v.y + r * 0.05, v.x + r * 1.05, v.y + r * 0.05, v.x, v.y + r * 1.1])
-        .fill({ color, alpha: v.alpha });
-    }
-  }
-
-  /** 键帽：圆角底 + 文字（REQ-F2-010）；Text 按粒子 id 复用 */
-  private drawGlyphs(particles: ReadonlyArray<Particle>, now: number): void {
-    const alive = new Set<number>();
-    for (const p of particles) {
-      if (p.kind !== 'glyph') continue;
-      alive.add(p.id);
-      const v = glyphVisual(p, now);
-      let text = this.glyphTexts.get(p.id);
-      if (!text) {
-        text = new Text({
-          text: p.label ?? '',
-          style: {
-            fontSize: 15,
-            fontWeight: '700',
-            fill: 0x3d4356,
-            fontFamily: 'system-ui, sans-serif',
-          },
-        });
-        text.anchor.set(0.5);
-        this.glyphTexts.set(p.id, text);
-        this.fx.addChild(text);
-      }
-      const k = v.scale * this.scale;
-      const w = Math.max(24, text.width / (text.scale.x || 1) + 12) * k;
-      const h = 24 * k;
-      this.fxShapes
-        .roundRect(v.x - w / 2, v.y - h / 2, w, h, 6 * k)
-        .fill({ color: 0xffffff, alpha: 0.92 * v.alpha })
-        .stroke({ width: 1.5 * k, color: C.outline, alpha: v.alpha });
-      text.position.set(v.x, v.y);
-      text.scale.set(k);
-      text.alpha = v.alpha;
-    }
-    for (const [id, text] of this.glyphTexts) {
-      if (alive.has(id)) continue;
-      text.destroy();
-      this.glyphTexts.delete(id);
-    }
-  }
-
   /** 键帽出生点（窗口局部坐标） */
   keyboardAnchor(): Point {
     return { x: KEYBOARD.anchor.x * this.scale, y: KEYBOARD.anchor.y * this.scale };
@@ -330,5 +268,10 @@ export class PlaceholderRenderer {
         ],
       },
     ];
+  }
+
+  destroy(): void {
+    this.fx.destroy();
+    this.root.destroy({ children: true });
   }
 }

@@ -25,7 +25,7 @@
 - [x] T006-06 👤 Gate 1 → 四套都保留（N-4）
 - [x] T006-12 🤖 本地局部重绘管线 `tools/art/inpaint.py`（SDXL inpainting）和部件分割 `tools/art/segment.py`（SAM 2.1），见 research/07
 - [ ] T006-10 🤖 S4 通用工具脚本（🟨 已有：补封闭小洞、去绿边 `tools/art/clean_master.py`）：alpha 清理（主体补成 255）、三背景检查、atlas、色板 ΔE、PROVENANCE 生成（四套共用）
-- [ ] T006-11 🤖 rig viewer（支持切换 skin）和**按 skin 参数化**的契约测试
+- [ ] T006-11 🤖 rig viewer（支持切换 skin）和**按 skin 参数化**的契约测试 — 🟨 契约测试 `src/rig/skins.spec.ts` ✅；rig viewer 未做（目前用开发测试页 `dev/harness.html?skin=a-soft` 代替）
 - [ ] T006-13 🤖 S6 图标（从第一套完成的形象派生，`tauri icon`）和托盘图标像素对齐
 - [ ] T006-14 👤 Gate 4 图标批准
 - [ ] T006-15 🤖 特效：爱心、键帽九宫格、隐私符号、字体（OFL），四套共用
@@ -38,9 +38,9 @@
 | T006-21 🤖 S2 设定图和变体的提示词 → 👤 生成 | ✅ M1、P1–P3（👤 ChatGPT）；E1–E4、底图（🤖 本地）；P 图由 🤖 对齐取层（research/07 §10） | [ ] | [ ] | [ ] |
 | T006-22 👤 Gate 2 身份清单 | [ ] | [ ] | [ ] | [ ] |
 | T006-23 🤖 S3 分层和变体对齐 | 🟨 部件遮罩、底图、爪子姿势图层、完整鼠标 ✅；五官叠层、边缘清理待做 | [ ] | [ ] | [ ] |
-| T006-24 🤖 S4 清理、打包、PROVENANCE（C：提升对比度；D：软边收紧） | [ ] | [ ] | [ ] | [ ] |
-| T006-25 🤖 S5 `rig.json`，契约测试通过 | [ ] | [ ] | [ ] | [ ] |
-| T006-26 👤 Gate 3 灵动感 → 🤖 调参 → `status: ready` | [ ] | [ ] | [ ] | [ ] |
+| T006-24 🤖 S4 清理、打包、PROVENANCE（C：提升对比度；D：软边收紧） | 🟨 导出 16 个部件（1.3 MB）、PROVENANCE ✅；边缘抗锯齿清理、三背景检查、atlas 待做 | [ ] | [ ] | [ ] |
+| T006-25 🤖 S5 `rig.json`，契约测试通过 | [x] | [ ] | [ ] | [ ] |
+| T006-26 👤 Gate 3 灵动感 → 🤖 调参 → `status: ready` | ⏳ 等 👤 在托盘「形象 → 软萌厚涂（制作中）」评审 | [ ] | [ ] | [ ] |
 
 ## 可选
 

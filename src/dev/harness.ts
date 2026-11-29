@@ -1,18 +1,20 @@
 /**
  * 开发模拟环境（仅开发用，不进入生产构建）：在普通浏览器里运行桌宠，
  * 用 @tauri-apps/api/mocks 模拟窗口和 IPC，把浏览器的鼠标和键盘事件转换成 Rust 会推送的样本。
- * 打开方式：pnpm dev 后访问 http://localhost:1420/dev/harness.html
+ * 打开方式：pnpm dev 后访问 http://localhost:1420/dev/harness.html（加 ?skin=a-soft 预览 A 套）
  */
 import { emit } from '@tauri-apps/api/event';
 import { mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 
 mockWindows('main');
 
+// ?skin=a-soft 可直接预览某套形象
+const skin = new URLSearchParams(location.search).get('skin') ?? 'placeholder';
 let scale = 1;
 mockIPC(
   (cmd) => {
     if (cmd === 'get_settings') {
-      return { scale, visible: true, alwaysOnTop: true, privacyMode: false, skin: 'placeholder' };
+      return { scale, visible: true, alwaysOnTop: true, privacyMode: false, skin };
     }
     return null; // set_click_through、startDragging 等在模拟环境里忽略
   },
@@ -47,7 +49,7 @@ window.addEventListener('keydown', (e) => {
       visible: true,
       alwaysOnTop: true,
       privacyMode: false,
-      skin: 'placeholder',
+      skin,
     });
   }
   void emit('key', { code: e.code, down: true });

@@ -86,3 +86,10 @@
 | N-7 | 「Claude 有生成图片的管线或模型吗？」→ 🤖 说明 Claude 不能直接出图，推荐 M1 用 ChatGPT、其余变体用本地 SDXL 局部重绘 | **「按照你推荐的来，搭一套」**；M1 由 👤 用 ChatGPT 做好后放进 `art/inbox/a-soft/` | research/07-local-inpainting；`tools/art/`；PLAN-006 S2；TASKS-006 T006-21 |
 | N-8 | A 套 E1–E4 评审 | **「闭眼和眯眼有点太用力」**，提供真实闭眼照片 `closed-eyes.jpg`、`closed-eyes2.jpg`（只在本地）→ 🤖 改成照片里那种藏在毛里的短斜细缝，E4 的眼睛同步修改 | research/07 §8 第 2 轮；`art/recipes/a-soft-s2.json` |
 | N-9 | 拆层预览评审 | **「抬手的几张我让 ChatGPT 重新做了一份，右爪敲键盘那张图的鼠标上没修好，用我的素材替换」**；其他「没问题，可以继续做」 → 🤖 对齐 ChatGPT 图，取爪子（右爪连同前腿）和完整鼠标替换 | research/07 §10；`tools/art/align.py`、`pose_layers.py` |
+
+### 第 4 轮默认采纳的假设
+
+| ID | 假设 | 理由 |
+| --- | --- | --- |
+| A-8 | **制作中（`status: wip`）的形象也出现在托盘「形象」菜单里**，名字后标「（制作中）」；Gate 3 通过、改为 `ready` 后去掉标注。ADR-0008 原文只列 ready 的形象 | 需求方要在桌面上实际看效果才能做 Gate 3 评审；只是标注，不影响默认形象（仍是占位形象） |
+| A-9 | A 套左爪先用「搭在键盘上 → 按键时下沉几像素」表现；ChatGPT 生成的「左爪抬起」图已导出但暂不使用 | PetParams 只有 `pawL`（按下程度），没有「正在打字、爪子悬空」的状态；要用抬起图需要新增参数（改 PLAN-000 §4 契约），先问需求方 |

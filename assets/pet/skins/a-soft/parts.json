@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "canvas": {
+    "width": 1536,
+    "height": 1024
+  },
+  "parts": {
+    "tail": {
+      "file": "parts/tail.png",
+      "x": 1078,
+      "y": 357,
+      "w": 261,
+      "h": 310
+    },
+    "body": {
+      "file": "parts/body.png",
+      "x": 309,
+      "y": 358,
+      "w": 1009,
+      "h": 482
+    },
+    "head": {
+      "file": "parts/head.png",
+      "x": 440,
+      "y": 236,
+      "w": 516,
+      "h": 348
+    },
+    "ear_l": {
+      "file": "parts/ear_l.png",
+      "x": 504,
+      "y": 201,
+      "w": 124,
+      "h": 148
+    },
+    "ear_r": {
+      "file": "parts/ear_r.png",
+      "x": 798,
+      "y": 203,
+      "w": 128,
+      "h": 146
+    },
+    "face_closed": {
+      "file": "parts/face_closed.png",
+      "x": 560,
+      "y": 347,
+      "w": 306,
+      "h": 133
+    },
+    "face_half": {
+      "file": "parts/face_half.png",
+      "x": 560,
+      "y": 347,
+      "w": 306,
+      "h": 133
+    },
+    "face_happy": {
+      "file": "parts/face_happy.png",
+      "x": 560,
+      "y": 347,
+      "w": 306,
+      "h": 133
+    },
+    "face_yawn": {
+      "file": "parts/face_yawn.png",
+      "x": 560,
+      "y": 347,
+      "w": 306,
+      "h": 228
+    },
+    "props": {
+      "file": "parts/props.png",
+      "x": 233,
+      "y": 661,
+      "w": 1046,
+      "h": 192
+    },
+    "mouse": {
+      "file": "parts/mouse.png",
+      "x": 924,
+      "y": 686,
+      "w": 143,
+      "h": 114
+    },
+    "paw_l": {
+      "file": "parts/paw_l.png",
+      "x": 461,
+      "y": 586,
+      "w": 138,
+      "h": 105
+    },
+    "paw_l_up": {
+      "file": "parts/paw_l_up.png",
+      "x": 458,
+      "y": 556,
+      "w": 127,
+      "h": 113
+    },
+    "paw_r": {
+      "file": "parts/paw_r.png",
+      "x": 913,
+      "y": 625,
+      "w": 145,
+      "h": 97
+    },
+    "paw_r_up": {
+      "file": "parts/paw_r_up.png",
+      "x": 704,
+      "y": 484,
+      "w": 406,
+      "h": 196
+    },
+    "paw_r_down": {
+      "file": "parts/paw_r_down.png",
+      "x": 654,
+      "y": 547,
+      "w": 482,
+      "h": 183
+    }
+  }
+}

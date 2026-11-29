@@ -1,6 +1,6 @@
 /**
  * 应用装配（app 层，PLAN-000 §2 帧循环）：
- *   Rust 光标样本 → PetBrain（域层）→ PlaceholderRenderer → 命中测试 → 点击穿透
+ *   Rust 光标样本 → PetBrain（域层）→ 渲染器（占位形象或 rig 形象）→ 命中测试 → 点击穿透
  * 这一层负责一切 IO：Tauri 事件与命令、Pixi、单调时钟、随机种子。
  */
 import { Application, Text } from 'pixi.js';
@@ -15,6 +15,9 @@ import type { PetEvent } from '../domain/state/petState';
 import type { RawKey } from '../domain/input/normalizer';
 import { SeededRng } from '../domain/ports/rng';
 import { PlaceholderRenderer } from '../renderer/placeholderRenderer';
+import type { PetRenderer } from '../renderer/petRenderer';
+import { bundledSkins, RigRenderer } from '../renderer/rigRenderer';
+import { parseSkin, PLACEHOLDER_SKIN, SkinRegistry } from '../rig/skinRegistry';
 
 /** 经 Rust 命令切换穿透：Windows 上会在 tao 重算样式后重新隐藏 Alt-Tab（REQ-SHELL-004） */
 const setClickThrough = (ignore: boolean) => invoke<void>('set_click_through', { ignore });
@@ -40,7 +43,7 @@ export async function startPet(root: HTMLElement): Promise<void> {
   });
   root.appendChild(app.canvas);
 
-  const renderer = new PlaceholderRenderer();
+  let renderer: PetRenderer = new PlaceholderRenderer();
   app.stage.addChild(renderer.root);
 
   const hud = new Text({ text: '', style: { fontSize: 12, fill: 0x222222 } });
@@ -61,7 +64,35 @@ export async function startPet(root: HTMLElement): Promise<void> {
     latest = e.payload;
   });
 
-  // 设置：缩放（REQ-SHELL-014）、显示/隐藏（REQ-SHELL-013）
+  // 形象切换（REQ-SHELL-019、ADR-0008）：新形象加载完成前继续显示旧的；加载失败回退到占位形象
+  const registry = new SkinRegistry(bundledSkins().map(parseSkin));
+  let skinId = PLACEHOLDER_SKIN;
+  let loadToken = 0;
+  const switchSkin = async (wanted: string) => {
+    const id = registry.resolve(wanted);
+    if (id === skinId) return;
+    const token = ++loadToken;
+    let next: PetRenderer;
+    try {
+      next = id === PLACEHOLDER_SKIN ? new PlaceholderRenderer() : await RigRenderer.load(id);
+    } catch (err) {
+      console.error(err);
+      next = new PlaceholderRenderer();
+    }
+    if (token !== loadToken) {
+      next.destroy(); // 加载期间又切换了别的形象
+      return;
+    }
+    next.setScale(scale);
+    app.stage.addChildAt(next.root, 0);
+    app.stage.removeChild(renderer.root);
+    renderer.destroy();
+    renderer = next;
+    skinId = id;
+    app.ticker.start();
+  };
+
+  // 设置：缩放（REQ-SHELL-014）、显示/隐藏（REQ-SHELL-013）、形象（REQ-SHELL-019）
   const pending: PetEvent[] = [];
   let visible = true;
   let scale = 1;
@@ -70,6 +101,7 @@ export async function startPet(root: HTMLElement): Promise<void> {
     scale = s.scale;
     privacy = s.privacyMode;
     renderer.setScale(s.scale);
+    void switchSkin(s.skin);
     if (s.visible !== visible) {
       visible = s.visible;
       pending.push({ type: s.visible ? 'show' : 'hide' });

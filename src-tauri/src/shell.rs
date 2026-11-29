@@ -71,12 +71,17 @@ impl Shell {
     }
 }
 
+/// 托盘「形象」子菜单（ADR-0008）。与 assets/pet/skins/*/skin.json 保持一致（见下方测试）；
+/// 制作中的形象也列出并标注，方便在桌面上做 Gate 3 评审（clarifications A-8）
 fn skins() -> Vec<SkinOption> {
-    // ADR-0008：正式形象就绪前只有占位形象
-    vec![SkinOption {
-        id: "placeholder".into(),
-        name: "占位形象".into(),
-    }]
+    let opt = |id: &str, name: &str| SkinOption {
+        id: id.into(),
+        name: name.into(),
+    };
+    vec![
+        opt("placeholder", "占位形象"),
+        opt("a-soft", "软萌厚涂（制作中）"),
+    ]
 }
 
 fn timestamp() -> String {
@@ -364,4 +369,40 @@ pub fn reveal(app: &AppHandle) {
 #[tauri::command]
 pub fn get_settings(shell: tauri::State<'_, Shell>) -> SettingsSnapshot {
     SettingsSnapshot::from(&*shell.lock())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::skins;
+
+    /// 菜单里的形象必须和打包进前端的 skin.json 一一对应（名字一致；制作中的要标注）
+    #[test]
+    fn skins_match_bundled_skin_json() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../assets/pet/skins");
+        let menu = skins();
+        let mut bundled = 0;
+        for entry in std::fs::read_dir(dir).expect("assets/pet/skins") {
+            let path = entry.expect("entry").path().join("skin.json");
+            let raw = std::fs::read_to_string(&path).expect("skin.json");
+            let v: serde_json::Value = serde_json::from_str(&raw).expect("json");
+            let id = v["id"].as_str().expect("id");
+            let name = v["name"].as_str().expect("name");
+            let wip = v["status"] == "wip";
+            let opt = menu
+                .iter()
+                .find(|o| o.id == id)
+                .unwrap_or_else(|| panic!("菜单里缺少形象 {id}"));
+            assert!(
+                opt.name.starts_with(name),
+                "{id} 的菜单名应以「{name}」开头"
+            );
+            assert_eq!(
+                opt.name.contains("制作中"),
+                wip,
+                "{id} 的「制作中」标注与 status 不一致"
+            );
+            bundled += 1;
+        }
+        assert_eq!(menu.len(), bundled + 1, "菜单 = 占位形象 + 打包的形象");
+    }
 }

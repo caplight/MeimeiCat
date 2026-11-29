@@ -27,6 +27,6 @@
 - [ ] T001-21 [P] 开机自启 · REQ-SHELL-017
 - [ ] T001-22 macOS：Spaces、全屏、隐藏 Dock 图标 · REQ-SHELL-004/007
 - [ ] T001-23 DPI 变化与跨屏 · REQ-SHELL-008
-- [ ] T001-25 「形象」子菜单：就绪列表上报、`SetSkin`、回退规则 · REQ-SHELL-019 — 🟨 菜单和 `SetSkin` 已有；目前只有占位形象，SkinRegistry 等正式形象就绪后实现
+- [x] T001-25 「形象」子菜单：就绪列表上报、`SetSkin`、回退规则 · REQ-SHELL-019 — `src/rig/skinRegistry.ts`（回退到占位形象）；Rust 菜单列出占位形象和 A 套（制作中），`skins_match_bundled_skin_json` 保证与 `assets/pet/skins/*/skin.json` 一致；加载失败回退占位形象。切换时的交叉淡化（ADR-0008 §5）未做，目前直接替换
 - [ ] T001-26 【待观察】WebGL 上下文丢失：2026-11-29 需求方重启电脑后启动的实例，在几次大的热重载后整块画布空白（重新启动后恢复）。原因未确认；已加开发错误浮层，复现后再决定是否监听 `webglcontextlost` 并自动重载
 - [ ] T001-24 人工验收：Windows（Claude 自测）和 macOS（👤 需求方），记录写入 checklist
