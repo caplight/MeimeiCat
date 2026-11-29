@@ -67,10 +67,10 @@
 
 | 需求 | 验收 | 任务 | 测试 | 状态 |
 | --- | --- | --- | --- | --- |
-| REQ-IDLE-001 | AC-IDLE-001-a | T005-03 | `blink.spec.ts` | ⬜ |
-| REQ-IDLE-002/003 | AC-IDLE-002-a | T005-02、T005-04 | `mixer.spec.ts`（✅）；呼吸和尾巴待 T005-04 | 🟨 |
-| REQ-IDLE-004 | — | T005-05、T005-06 | `clips.spec.ts` | ⬜ |
-| REQ-IDLE-005/006 | AC-IDLE-005-a | T005-07 | `petState.spec.ts`（✅）；睡姿美术待定；人工 F2 | 🟨 |
+| REQ-IDLE-001 | AC-IDLE-001-a | T005-03 | `blink.spec.ts`、`petBrain.spec.ts`（✅） | ✅ |
+| REQ-IDLE-002/003 | AC-IDLE-002-a | T005-02、T005-04 | `mixer.spec.ts`、`idleMotion.spec.ts`、`petBrain.spec.ts`（✅）；Windows 截图可见尾巴摆动 | ✅ |
+| REQ-IDLE-004 | — | T005-05、T005-06 | `clips.spec.ts`（✅） | ✅ |
+| REQ-IDLE-005/006 | AC-IDLE-005-a | T005-07 | `petState.spec.ts`、`petBrain.spec.ts`（闭眼、醒来打哈欠 ✅）；团睡姿态等美术；人工 F2 | 🟨 |
 | REQ-IDLE-007 | — | T005-01 | `petState.spec.ts`（32 项 ✅） | ✅ |
 | REQ-IDLE-008 | AC-IDLE-008-a | T005-08 | `petState.spec.ts` 帧率上限（✅）、`app/pet.ts` 接入 `ticker.maxFPS`；性能脚本待做 | 🟨 |
 

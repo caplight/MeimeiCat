@@ -40,6 +40,9 @@ const RIG = {
   mouseRangeX: 26,
   mouseRangeY: 8,
   heartSize: 11,
+  tailRad: 0.35,
+  breathScale: 0.02,
+  breathHeadPx: 2,
 } as const;
 
 const HEAD_CENTER = { x: 240, y: 175 };
@@ -79,20 +82,28 @@ export class PlaceholderRenderer {
   private readonly earR = ear([18, -63, 58, -113, 80, -40], { x: 49, y: -52 });
   private readonly face = new Container();
   private readonly eyes = new Graphics();
+  private readonly mouth = new Graphics();
+  private readonly tail = new Graphics();
+  private readonly torso = new Container();
   private readonly mouse = new Graphics();
   private params: PetParams | null = null;
   private scale = 1;
 
   constructor() {
-    const tail = new Graphics()
-      .ellipse(388, 268, 30, 58)
+    // 尾巴绕根部 (372, 315) 摆动（REQ-IDLE-003）
+    this.tail
+      .ellipse(388 - 372, 268 - 315, 30, 58)
       .fill(C.point)
       .stroke({ width: 3, color: C.outline });
-    const torso = new Graphics()
-      .ellipse(240, 300, 150, 75)
+    this.tail.position.set(372, 315);
+    // 身体以底边 (240, 375) 为锚点，呼吸时纵向微缩放（REQ-IDLE-002）
+    const torsoShape = new Graphics()
+      .ellipse(0, 300 - 375, 150, 75)
       .fill(C.body)
       .stroke({ width: 3, color: C.outline });
-    this.body.addChild(tail, torso);
+    this.torso.addChild(torsoShape);
+    this.torso.position.set(240, 375);
+    this.body.addChild(this.tail, this.torso);
 
     const props = new Graphics()
       .roundRect(150, 332, 140, 36, 8)
@@ -112,7 +123,7 @@ export class PlaceholderRenderer {
       .fill({ color: C.mask, alpha: 0.7 })
       .poly([-7, 20, 7, 20, 0, 29])
       .fill(0x4b5563);
-    this.face.addChild(faceBase, this.eyes);
+    this.face.addChild(faceBase, this.mouth, this.eyes);
     this.head.addChild(this.earL, this.earR, skull, this.face);
 
     this.scene.addChild(this.body, props, this.leftPaw, this.mouse, this.head);
@@ -130,7 +141,8 @@ export class PlaceholderRenderer {
     this.params = p;
     const hx = p.headYaw * RIG.headShiftX + p.bodyLean * RIG.bodyShiftX;
     const hy = -p.headPitch * RIG.headShiftY;
-    this.head.position.set(HEAD_CENTER.x + hx, HEAD_CENTER.y + hy);
+    const breathe = p.breath - 0.5;
+    this.head.position.set(HEAD_CENTER.x + hx, HEAD_CENTER.y + hy - breathe * RIG.breathHeadPx);
     this.head.rotation = p.headRoll * RIG.headRollRad;
     this.face.position.set(p.headYaw * RIG.faceParallaxX, -p.headPitch * RIG.faceParallaxY);
     // 耳朵：负值后压（左耳逆时针、右耳顺时针向外倒）
@@ -139,6 +151,12 @@ export class PlaceholderRenderer {
     this.earL.rotation = p.earL * RIG.earRad;
     this.earR.rotation = -p.earR * RIG.earRad;
     this.body.position.set(p.bodyLean * RIG.bodyShiftX, 0);
+    this.torso.scale.y = 1 + breathe * RIG.breathScale;
+    this.tail.rotation = p.tailSwing * RIG.tailRad;
+    this.mouth.clear();
+    if (p.mouthOpen > 0.05) {
+      this.mouth.ellipse(0, 36, 7, 3 + 9 * p.mouthOpen).fill(0x8a3b4a);
+    }
 
     this.drawEyes(p);
     this.drawPaws(p);
@@ -158,15 +176,26 @@ export class PlaceholderRenderer {
           .stroke({ width: 4, color: C.outline, cap: 'round' });
         continue;
       }
+      const open = e.x < 0 ? p.eyeOpenL : p.eyeOpenR;
+      if (open < 0.15) {
+        // 闭眼：一条下弯的弧线（眨眼、睡觉）
+        this.eyes
+          .moveTo(e.x - 14, e.y)
+          .quadraticCurveTo(e.x, e.y + 6, e.x + 14, e.y)
+          .stroke({ width: 3, color: C.outline, cap: 'round' });
+        continue;
+      }
+      const ry = 15 * open;
       const x = e.x + p.eyeX * RIG.irisX;
-      const y = e.y + p.eyeY * RIG.irisY;
+      const y = e.y + p.eyeY * RIG.irisY * open;
+      const r = Math.min(9, ry);
       this.eyes
-        .ellipse(e.x, e.y, 17, 15)
+        .ellipse(e.x, e.y, 17, ry)
         .fill(0xffffff)
         .stroke({ width: 2, color: C.outline })
-        .circle(x, y, 9)
+        .circle(x, y, r)
         .fill(C.iris)
-        .circle(x, y, 4)
+        .circle(x, y, Math.min(4, r * 0.45))
         .fill(0x111111);
     }
   }

@@ -2,7 +2,8 @@
  * PetBrain：每帧的域层编排（PLAN-000 §2、T002-09）。
  *
  *   PointerSample → 是否移动 / 抚摸手势 → PetStateMachine → AttentionModel → lookAtTarget × 状态权重
- *   → 分层跟随 → MousePad → Petting（覆盖层 + 加法层 + 爱心）→ Typing（双爪 + 键帽）→ ParamMixer → PetParams
+ *   → 分层跟随 → MousePad → Petting（覆盖层 + 加法层 + 爱心）→ Typing（双爪 + 键帽）
+ *   → 待机灵动（眨眼、呼吸、微动、尾巴、小动作 clip）→ ParamMixer → PetParams
  *
  * 纯逻辑：时间由调用方传入，随机数通过 Rng 注入，头部几何由渲染器提供（ADR-0004）。
  */
@@ -20,6 +21,9 @@ import { composeParams } from '../motion/mixer';
 import { mapToPad } from '../motion/mousePad';
 import { PettingController } from '../motion/petting';
 import { TypingController } from '../motion/typing';
+import { BlinkScheduler } from '../idle/blink';
+import { BUILTIN_CLIPS, ClipPlayer, IdleActionScheduler } from '../idle/clips';
+import { IdleMotion } from '../idle/idleMotion';
 import { ParticleSystem, PRIVACY_SYMBOLS, type Particle } from '../particles/particles';
 import type { PetParams } from '../params';
 import type { Rng } from '../ports/rng';
@@ -82,6 +86,10 @@ export class PetBrain {
   private readonly particles = new ParticleSystem();
   private readonly normalizer = new InputNormalizer();
   private readonly typing = new TypingController();
+  private readonly blink: BlinkScheduler;
+  private readonly idle: IdleMotion;
+  private readonly clips = new ClipPlayer();
+  private readonly idleActions: IdleActionScheduler;
   private follow: FollowState = initialFollow();
   private mouse: { x: DamperState; y: DamperState } = { x: { x: 0, v: 0 }, y: { x: 0, v: 0 } };
   private mouseTarget: Point = { x: 0, y: 0 };
@@ -100,6 +108,9 @@ export class PetBrain {
     this.state = initialState(0);
     this.attention = new AttentionModel(rng);
     this.petting = new PettingController(rng);
+    this.blink = new BlinkScheduler(rng);
+    this.idle = new IdleMotion(rng);
+    this.idleActions = new IdleActionScheduler(rng, BUILTIN_CLIPS);
   }
 
   get mode(): Mode {
@@ -197,6 +208,17 @@ export class PetBrain {
       );
     }
 
+    // 待机灵动（SPEC-005）：被叫醒时打哈欠（REQ-IDLE-006）；空闲时随机小动作（REQ-IDLE-004）
+    if (effects.some((e) => e.type === 'modeChanged' && e.to === 'waking')) {
+      const yawn = BUILTIN_CLIPS.find((c) => c.id === 'yawn');
+      if (yawn) this.clips.play(yawn, now);
+    }
+    const action = this.idleActions.update(now, state.mode);
+    if (action && this.clips.playing === null) this.clips.play(action, now);
+    const idle = this.idle.update({ now, dt, mode: state.mode });
+    const eyeOpen = this.blink.update(now).eyeOpen * idle.eyeOpenScale;
+    const clip = this.clips.update(now);
+
     const params = composeParams([
       {
         kind: 'override',
@@ -204,8 +226,15 @@ export class PetBrain {
         values: { ...followValues(this.follow), mouseX: this.mouse.x.x, mouseY: this.mouse.y.x },
       },
       { kind: 'override', weight: 1, values: typing.values },
+      {
+        kind: 'override',
+        weight: 1,
+        values: { eyeOpenL: eyeOpen, eyeOpenR: eyeOpen, tailSwing: idle.tailSwing },
+      },
+      ...(clip ? [{ kind: 'override' as const, weight: clip.weight, values: clip.values }] : []),
       { kind: 'override', weight: pet.weight, values: pet.values },
       { kind: 'additive', values: pet.additive },
+      { kind: 'additive', values: idle.additive },
       // 打字越快，耳朵越朝前（REQ-F2-006）
       { kind: 'additive', values: { earL: 0.25 * typing.focus, earR: 0.25 * typing.focus } },
     ]);
