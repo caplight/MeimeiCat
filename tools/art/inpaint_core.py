@@ -1,0 +1,304 @@
+"""局部重绘管线的纯函数部分（T006-21）：掩码、裁剪框、羽化、拼回、透明通道、配方解析。
+
+只依赖 numpy 和 Pillow，不加载模型，便于单元测试。模型调用在 inpaint.py。
+
+核心保证：羽化掩码为 0 的像素，输出和原图逐字节相同（stitch 只写掩码覆盖到的像素）。
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from math import sqrt
+from typing import Any
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+
+RGB = tuple[int, int, int]
+Box = tuple[int, int, int, int]  # x0, y0, x1, y1（右下不含）
+
+SHAPE_KINDS = ("rect", "ellipse", "polygon")
+ALPHA_MODES = ("keep", "key")
+
+# ---------- 掩码 ----------
+
+
+def _check_shape(shape: dict[str, Any]) -> tuple[str, Any, str]:
+    op = shape.get("op", "add")
+    kinds = [k for k in shape if k != "op"]
+    if op not in ("add", "sub") or len(kinds) != 1 or kinds[0] not in SHAPE_KINDS:
+        raise ValueError(f"无法识别的掩码形状：{shape}")
+    kind = kinds[0]
+    value = shape[kind]
+    if kind in ("rect", "ellipse") and (not isinstance(value, list) or len(value) != 4):
+        raise ValueError(f"{kind} 需要 4 个数：{shape}")
+    if kind == "polygon" and (not isinstance(value, list) or len(value) < 3):
+        raise ValueError(f"polygon 至少需要 3 个点：{shape}")
+    return kind, value, op
+
+
+def mask_from_shapes(size: tuple[int, int], shapes: list[dict[str, Any]]) -> np.ndarray:
+    """size=(宽, 高)。rect=[x0,y0,x1,y1]，ellipse=[cx,cy,rx,ry]，polygon=[[x,y],...]；op=add|sub。"""
+    img = Image.new("L", size, 0)
+    draw = ImageDraw.Draw(img)
+    for shape in shapes:
+        kind, v, op = _check_shape(shape)
+        fill = 255 if op == "add" else 0
+        if kind == "rect":
+            draw.rectangle([v[0], v[1], v[2] - 1, v[3] - 1], fill=fill)
+        elif kind == "ellipse":
+            cx, cy, rx, ry = v
+            draw.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=fill)
+        else:
+            draw.polygon([(float(x), float(y)) for x, y in v], fill=fill)
+    return np.asarray(img) > 0
+
+
+def mask_bbox(mask: np.ndarray) -> Box:
+    ys, xs = np.nonzero(mask)
+    if len(xs) == 0:
+        raise ValueError("掩码为空")
+    return int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
+
+
+def _dilate(mask: np.ndarray, r: int) -> np.ndarray:
+    if r <= 0:
+        return mask.copy()
+    img = Image.fromarray(mask.astype(np.uint8) * 255)
+    return np.asarray(img.filter(ImageFilter.MaxFilter(2 * r + 1))) > 0
+
+
+def sd_mask(mask: np.ndarray, feather: int) -> np.ndarray:
+    """交给模型重绘的区域：比羽化范围再大一圈，保证拼回时过渡带里都是新内容。"""
+    return _dilate(mask, 2 * feather)
+
+
+def soft_mask(mask: np.ndarray, feather: int) -> np.ndarray:
+    """拼回用的羽化掩码，float32 ∈ [0,1]；超出 sd_mask 的像素严格为 0。"""
+    if feather <= 0:
+        return mask.astype(np.float32)
+    grown = Image.fromarray(_dilate(mask, feather).astype(np.uint8) * 255)
+    blurred = np.asarray(grown.filter(ImageFilter.GaussianBlur(feather / 2)), np.float32) / 255.0
+    blurred = np.where(mask, 1.0, blurred).astype(np.float32)
+    blurred[~sd_mask(mask, feather)] = 0.0
+    return blurred
+
+
+# ---------- 裁剪框与生成尺寸 ----------
+
+
+def _grow_axis(a0: int, a1: int, min_len: int, limit: int) -> tuple[int, int]:
+    length = a1 - a0
+    if length < min_len:
+        extra = min_len - length
+        a0 -= extra // 2
+        a1 += extra - extra // 2
+    if a0 < 0:
+        a1 -= a0
+        a0 = 0
+    if a1 > limit:
+        a0 -= a1 - limit
+        a1 = limit
+    return max(a0, 0), min(a1, limit)
+
+
+def crop_box(bbox: Box, pad: int, size: tuple[int, int], min_side: int) -> Box:
+    """在掩码外接框外扩 pad，并保证最短边 ≥ min_side（给模型足够的上下文），不超出画布。"""
+    w, h = size
+    x0, y0, x1, y1 = bbox
+    x0, x1 = _grow_axis(x0 - pad, x1 + pad, min_side, w)
+    y0, y1 = _grow_axis(y0 - pad, y1 + pad, min_side, h)
+    return x0, y0, x1, y1
+
+
+def target_size(w: int, h: int, area: int = 1024 * 1024, multiple: int = 64) -> tuple[int, int]:
+    """把裁剪块缩放到 SDXL 擅长的像素量（约 1 MP），宽高取 multiple 的倍数。"""
+    scale = sqrt(area / (w * h))
+    tw = max(multiple, round(w * scale / multiple) * multiple)
+    th = max(multiple, round(h * scale / multiple) * multiple)
+    return tw, th
+
+
+# ---------- 透明通道 ----------
+
+
+def flatten(rgba: np.ndarray, bg: RGB) -> np.ndarray:
+    a = rgba[..., 3:4].astype(np.float32) / 255.0
+    out = rgba[..., :3].astype(np.float32) * a + np.array(bg, np.float32) * (1.0 - a)
+    return np.clip(np.rint(out), 0, 255).astype(np.uint8)
+
+
+def key_alpha(rgb: np.ndarray, bg: RGB, lo: float = 24.0, hi: float = 90.0) -> np.ndarray:
+    """按与背景色的距离估算透明度：≤lo 全透明，≥hi 全不透明，中间线性过渡。"""
+    d = np.linalg.norm(rgb.astype(np.float32) - np.array(bg, np.float32), axis=-1)
+    return np.clip((d - lo) / (hi - lo), 0.0, 1.0).astype(np.float32)
+
+
+def stitch(
+    orig: np.ndarray,
+    gen_crop: np.ndarray,
+    box: Box,
+    soft: np.ndarray,
+    alpha: str,
+    bg: RGB,
+) -> np.ndarray:
+    """把生成的裁剪块（RGB，已缩放回 box 尺寸）按羽化掩码拼回原图（RGBA）。
+
+    alpha="keep"：透明度沿用原图（表情、爪子这类在不透明区域内的修改）。
+    alpha="key"：在掩码内按背景色抠出透明度并去除背景色污染（去掉头、去掉爪子这类会露出透明区域的修改）。
+    """
+    x0, y0, x1, y1 = box
+    if gen_crop.shape[:2] != (y1 - y0, x1 - x0) or soft.shape != orig.shape[:2]:
+        raise ValueError("裁剪块、掩码和原图尺寸不一致")
+    if alpha not in ALPHA_MODES:
+        raise ValueError(f"未知的 alpha 模式：{alpha}")
+
+    out = orig.copy()
+    s = soft[y0:y1, x0:x1]
+    sel = s > 0
+    if not sel.any():
+        return out
+    s3 = s[..., None]
+    o = orig[y0:y1, x0:x1].astype(np.float32)
+    g = gen_crop.astype(np.float32)
+
+    if alpha == "keep":
+        rgb = o[..., :3] * (1 - s3) + g * s3
+        a = o[..., 3]
+    else:
+        bgv = np.array(bg, np.float32)
+        ga = key_alpha(gen_crop, bg)[..., None]
+        clean = np.clip((g - (1 - ga) * bgv) / np.maximum(ga, 1e-3), 0, 255)
+        oa = o[..., 3:4] / 255.0
+        a_f = oa * (1 - s3) + ga * s3
+        premult = o[..., :3] * oa * (1 - s3) + clean * ga * s3
+        rgb = np.where(a_f > 1e-4, premult / np.maximum(a_f, 1e-4), 0)
+        a = a_f[..., 0] * 255.0
+
+    region = out[y0:y1, x0:x1]
+    region[..., :3][sel] = np.clip(np.rint(rgb[sel]), 0, 255).astype(np.uint8)
+    region[..., 3][sel] = np.clip(np.rint(a[sel]), 0, 255).astype(np.uint8)
+    return out
+
+
+# ---------- 配方 ----------
+
+_DEFAULTS: dict[str, Any] = {
+    "seeds": [1, 2, 3, 4],
+    "steps": 30,
+    "guidance": 7.0,
+    "strength": 0.99,
+    "pad": 96,
+    "minSide": 384,
+    "feather": 6,
+    "bg": "#00B140",
+    "alpha": "keep",
+    "negative": "",
+}
+_VARIANT_REQUIRED = ("id", "out", "prompt", "mask")
+_VARIANT_OPTIONAL = ("source", "notes", *_DEFAULTS.keys())
+_TOP_KEYS = ("source", "outDir", "stylePrompt", "negativePrompt", "defaults", "variants", "notes")
+
+
+@dataclass(frozen=True)
+class Variant:
+    id: str
+    out: str
+    source: str
+    full_prompt: str
+    negative: str
+    mask: list[dict[str, Any]]
+    seeds: list[int]
+    steps: int
+    guidance: float
+    strength: float
+    pad: int
+    min_side: int
+    feather: int
+    bg: RGB
+    alpha: str
+    notes: str = ""
+
+
+@dataclass(frozen=True)
+class Recipe:
+    source: str
+    out_dir: str
+    variants: list[Variant] = field(default_factory=list)
+
+
+def parse_color(value: str) -> RGB:
+    if not isinstance(value, str) or len(value) != 7 or not value.startswith("#"):
+        raise ValueError(f"颜色格式应为 #RRGGBB：{value}")
+    return int(value[1:3], 16), int(value[3:5], 16), int(value[5:7], 16)
+
+
+def _check(cond: bool, msg: str) -> None:
+    if not cond:
+        raise ValueError(msg)
+
+
+def parse_recipe(data: dict[str, Any]) -> Recipe:
+    """严格解析配方：未知字段、重复 id、越界参数都报错。"""
+    _check(isinstance(data, dict), "配方必须是对象")
+    unknown = set(data) - set(_TOP_KEYS)
+    _check(not unknown, f"配方里有未知字段：{sorted(unknown)}")
+    for key in ("source", "outDir", "variants"):
+        _check(key in data, f"配方缺少 {key}")
+    defaults = dict(_DEFAULTS)
+    user_defaults = data.get("defaults", {})
+    unknown = set(user_defaults) - set(_DEFAULTS)
+    _check(not unknown, f"defaults 里有未知字段：{sorted(unknown)}")
+    defaults.update(user_defaults)
+
+    style = data.get("stylePrompt", "")
+    base_negative = data.get("negativePrompt", "")
+    seen: set[str] = set()
+    variants: list[Variant] = []
+    for raw in data["variants"]:
+        missing = [k for k in _VARIANT_REQUIRED if k not in raw]
+        _check(not missing, f"变体缺少字段 {missing}：{raw.get('id')}")
+        unknown = set(raw) - set(_VARIANT_REQUIRED) - set(_VARIANT_OPTIONAL)
+        _check(not unknown, f"变体 {raw['id']} 有未知字段：{sorted(unknown)}")
+        vid = raw["id"]
+        _check(vid not in seen, f"变体 id 重复：{vid}")
+        seen.add(vid)
+        merged = {**defaults, **raw}
+
+        _check(0 < merged["strength"] <= 1, f"{vid}: strength 必须在 (0, 1]")
+        _check(1 <= merged["steps"] <= 150, f"{vid}: steps 必须在 1–150")
+        _check(0 <= merged["guidance"] <= 30, f"{vid}: guidance 必须在 0–30")
+        _check(merged["pad"] >= 0 and merged["feather"] >= 0, f"{vid}: pad/feather 不能为负")
+        _check(merged["minSide"] >= 64, f"{vid}: minSide 至少 64")
+        _check(merged["alpha"] in ALPHA_MODES, f"{vid}: alpha 只能是 {ALPHA_MODES}")
+        seeds = merged["seeds"]
+        _check(
+            isinstance(seeds, list) and len(seeds) > 0 and all(isinstance(s, int) for s in seeds),
+            f"{vid}: seeds 必须是非空整数列表",
+        )
+        _check(isinstance(raw["mask"], list) and len(raw["mask"]) > 0, f"{vid}: mask 不能为空")
+        for shape in raw["mask"]:
+            _check_shape(shape)
+
+        negative = ", ".join(x for x in (base_negative, merged["negative"]) if x)
+        variants.append(
+            Variant(
+                id=vid,
+                out=raw["out"],
+                source=raw.get("source", data["source"]),
+                full_prompt=", ".join(x for x in (raw["prompt"], style) if x),
+                negative=negative,
+                mask=raw["mask"],
+                seeds=list(seeds),
+                steps=int(merged["steps"]),
+                guidance=float(merged["guidance"]),
+                strength=float(merged["strength"]),
+                pad=int(merged["pad"]),
+                min_side=int(merged["minSide"]),
+                feather=int(merged["feather"]),
+                bg=parse_color(merged["bg"]),
+                alpha=merged["alpha"],
+                notes=raw.get("notes", ""),
+            )
+        )
+    return Recipe(source=data["source"], out_dir=data["outDir"], variants=variants)

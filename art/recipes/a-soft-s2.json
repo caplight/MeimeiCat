@@ -1,0 +1,37 @@
+{
+  "notes": "A 套 S2 变体的局部重绘配方（T006-21）。坐标基于 art/inbox/a-soft/a-master.png（1536×1024）。见 docs/research/07-local-inpainting.md",
+  "source": "art/inbox/a-soft/a-master.png",
+  "outDir": "art/work/a-soft/candidates",
+  "stylePrompt": "soft painterly digital illustration, cute chibi ragdoll cat, fluffy cream fur with blue-gray point mask, soft airbrush shading, gentle warm lighting, high quality",
+  "negativePrompt": "photo, realistic, 3d render, text, watermark, signature, blurry, lowres, deformed, extra eyes, red eyes, harness, collar",
+  "defaults": { "seeds": [11, 22, 33, 44], "steps": 30, "guidance": 7.0, "feather": 6, "pad": 80, "minSide": 384 },
+  "variants": [
+    {
+      "id": "E1", "out": "a-eyes-closed.png",
+      "prompt": "both eyes peacefully closed, soft downward curved closed eyelid lines with tiny eyelashes, no eyeballs visible, sleepy content face",
+      "mask": [{ "ellipse": [636, 411, 44, 34] }, { "ellipse": [789, 415, 44, 34] }],
+      "strength": 0.95
+    },
+    {
+      "id": "E2", "out": "a-eyes-happy.png",
+      "prompt": "happy squinting eyes curved upward like ^ ^, blissful smiling cat being petted, light pink blush on cheeks",
+      "mask": [{ "ellipse": [636, 411, 46, 36] }, { "ellipse": [789, 415, 46, 36] }],
+      "strength": 0.95
+    },
+    {
+      "id": "E3", "out": "a-eyes-half.png",
+      "prompt": "drowsy half-closed eyes, upper eyelids covering the top half of the blue eyes, lazy sleepy expression",
+      "mask": [{ "ellipse": [636, 411, 42, 32] }, { "ellipse": [789, 415, 42, 32] }],
+      "strength": 0.8
+    },
+    {
+      "id": "E4", "out": "a-yawn.png",
+      "prompt": "cat yawning widely, open mouth showing pink mouth and small pink tongue, eyes squeezed shut in curved lines",
+      "mask": [
+        { "ellipse": [636, 411, 44, 34] }, { "ellipse": [789, 415, 44, 34] },
+        { "ellipse": [712, 510, 56, 42] }
+      ],
+      "strength": 0.97
+    }
+  ]
+}

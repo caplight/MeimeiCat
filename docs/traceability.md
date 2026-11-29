@@ -78,12 +78,12 @@
 
 | 需求 | 任务 | 验证 | 状态 |
 | --- | --- | --- | --- |
-| REQ-ART-001 | T006-07、T006-08 | Gate 2（👤） | ⬜ |
-| REQ-ART-002..004 | T006-09..11 | `rig.contract.spec.ts` | ⬜ |
+| REQ-ART-001 | T006-20..22（每套） | Gate 2（👤） | ⬜ |
+| REQ-ART-002..004 | T006-11、T006-12、T006-23..25 | `rig.contract.spec.ts`；`tools/art/tests`（局部重绘：遮罩外像素不变） | ⬜ |
 | REQ-ART-005 | T006-10 | 三背景对比图 + 👤 | ⬜ |
 | REQ-ART-006 | T006-13、T006-14 | Gate 4（👤） | ⬜ |
 | REQ-ART-007 | T006-15 | 人工 | ⬜ |
-| REQ-ART-008 | T006-10 | PROVENANCE 审查 | ⬜ |
+| REQ-ART-008 | T006-10、T006-12（每张候选附 JSON 来源记录） | PROVENANCE 审查 | ⬜ |
 | REQ-ART-009 | T006-05 | `rig.contract.spec.ts`（占位） | ⬜ |
 | REQ-ART-012 | T006-20..26 ×4 | `rig.contract.spec.ts`（按 skin 参数化）；每套的 Gate 2 和 Gate 3 | ⬜ |
 
