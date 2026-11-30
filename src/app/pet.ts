@@ -87,8 +87,16 @@ export async function startPet(root: HTMLElement): Promise<void> {
   await setClickThrough(true);
 
   let latest: PointerSample | null = null;
+  let loggedSamples = 0;
   await listen<PointerSample>('pointer', (e) => {
     latest = e.payload;
+    // 诊断（T001-28）：记录最先收到的 3 个光标样本原始值（只有坐标，不含按键）
+    if (loggedSamples < 3) {
+      loggedSamples += 1;
+      void invoke('log_frontend_info', { message: `光标样本 ${JSON.stringify(e.payload)}` }).catch(
+        () => undefined,
+      );
+    }
   });
 
   // 形象切换（REQ-SHELL-019、ADR-0008）：新形象加载完成前继续显示旧的；加载失败回退到占位形象
@@ -160,6 +168,7 @@ export async function startPet(root: HTMLElement): Promise<void> {
 
   let frames = 0;
   let lastMode = '';
+  let lastParams: Record<string, number> = {};
   app.ticker.add(() => {
     frames += 1;
     const now = performance.now();
@@ -180,6 +189,7 @@ export async function startPet(root: HTMLElement): Promise<void> {
       else app.ticker.maxFPS = effect.fps;
     }
     lastMode = out.mode;
+    lastParams = out.params;
     renderer.apply(out.params, out.particles, now);
 
     if (latest) {
@@ -214,6 +224,15 @@ export async function startPet(root: HTMLElement): Promise<void> {
         contextLost,
       });
       void invoke('log_frontend_info', { message }).catch(() => undefined);
+      // 场景诊断：渲染器根节点的边界、可见性、透明度、子节点数，以及几个关键参数
+      const root = renderer.root;
+      const b = root.getBounds();
+      const r = (v: number) => (Number.isFinite(v) ? Math.round(v * 100) / 100 : String(v));
+      const p = ['headYaw', 'headPitch', 'bodyLean', 'mouseX', 'mouseY', 'breath', 'eyeOpenL']
+        .map((k) => `${k}=${r(lastParams[k] ?? NaN)}`)
+        .join(' ');
+      const scene = `场景 t=${(at / 1000).toFixed(1)}s 边界=(${r(b.x)},${r(b.y)},${r(b.width)}×${r(b.height)}) 可见=${root.visible} 透明度=${r(root.alpha)} 全局透明度=${r(root.groupAlpha)} 子节点=${root.children.length} 缩放=${r(scale)} 舞台子节点=${app.stage.children.length} ${p}`;
+      void invoke('log_frontend_info', { message: scene }).catch(() => undefined);
     }, at);
   }
 }
