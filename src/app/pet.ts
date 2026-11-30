@@ -3,7 +3,7 @@
  *   Rust 光标样本 → PetBrain（域层）→ 渲染器（占位形象或 rig 形象）→ 命中测试 → 点击穿透
  * 这一层负责一切 IO：Tauri 事件与命令、Pixi、单调时钟、随机种子。
  */
-import { Application, Text } from 'pixi.js';
+import { Application, Assets, Text } from 'pixi.js';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
@@ -54,6 +54,30 @@ export async function startPet(root: HTMLElement): Promise<void> {
     document.body.appendChild(box);
   }
   if (diag.has('polyfill')) await import('pixi.js/unsafe-eval');
+  if (diag.has('bitmap')) Assets.setPreferences({ preferCreateImageBitmap: true });
+  // 诊断（T001-28）：形象贴图解码后的实际像素——判断是「图片没解出来」还是「上传到 GPU 后丢了」
+  const probeTexture = (rig: RigRenderer, id: string) => {
+    const t = rig.textureInfo('body');
+    if (!t) return;
+    let detail = '';
+    try {
+      const c = document.createElement('canvas');
+      c.width = t.width;
+      c.height = t.height;
+      const ctx = c.getContext('2d')!;
+      ctx.drawImage(t.resource as CanvasImageSource, 0, 0);
+      const st = opaqueStats(ctx.getImageData(0, 0, t.width, t.height).data, t.width, t.height);
+      detail = `解码后不透明 ${st.opaque}/${st.total}`;
+    } catch (err) {
+      detail = `读取像素失败：${String(err)}`;
+    }
+    const kind =
+      (t.resource as { constructor?: { name?: string } } | null)?.constructor?.name ??
+      typeof t.resource;
+    void invoke('log_frontend_info', {
+      message: `形象 ${id} 贴图 body：${t.width}×${t.height} 资源=${kind} mipmap=${t.mipmaps} ${detail}`,
+    }).catch(() => undefined);
+  };
   const app = new Application();
   await app.init({
     backgroundAlpha: diag.has('opaque') ? 1 : 0,
@@ -111,9 +135,21 @@ export async function startPet(root: HTMLElement): Promise<void> {
     const token = ++loadToken;
     let next: PetRenderer;
     try {
-      next = id === PLACEHOLDER_SKIN ? new PlaceholderRenderer() : await RigRenderer.load(id);
+      if (id === PLACEHOLDER_SKIN) {
+        next = new PlaceholderRenderer();
+      } else {
+        const rig = await RigRenderer.load(id, {
+          mipmaps: !diag.has('nomip'),
+          inline: diag.has('inline'),
+        });
+        probeTexture(rig, id);
+        next = rig;
+      }
     } catch (err) {
       console.error(err);
+      void invoke('log_frontend_error', {
+        message: `形象 ${id} 加载失败，回退占位形象：${err instanceof Error ? err.message : String(err)}`,
+      }).catch(() => undefined);
       next = new PlaceholderRenderer();
     }
     if (token !== loadToken) {

@@ -26,3 +26,10 @@ pub fn open_input_monitoring_settings() {
         .arg("x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent")
         .spawn();
 }
+
+/// 让 rdev 只监听键盘事件（它读取环境变量 `KEYBOARD_ONLY`）。
+/// 在启动键盘监听前调用一次；set_var 在多线程下不安全，但这个变量只有 rdev 在 listen 时读取。
+pub fn rdev_keyboard_only() {
+    // SAFETY: 只写一个仅供 rdev 读取的变量，写入发生在 rdev::listen 之前
+    unsafe { std::env::set_var("KEYBOARD_ONLY", "1") };
+}

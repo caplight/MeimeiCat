@@ -72,6 +72,9 @@ MEIMEI_DIAG=dom /Applications/MeimeiCat.app/Contents/MacOS/MeimeiCat
 | `noclick` | 不开启点击穿透 | 能看到 → 和「忽略鼠标事件」有关 |
 | `devtools` | 打开网页检查器 | 需要时用 |
 | `polyfill` | 改用 `pixi.js/unsafe-eval` 静态着色器同步（ADR-0009 对照实验） | 加上它煤煤又消失 → 确认是静态替代品的问题 |
+| `nomip` | 形象贴图不生成 mipmap | 加上它 A 套能显示 → mipmap 的问题 |
+| `bitmap` | 贴图改用 createImageBitmap 解码 | 加上它能显示 → 图片解码方式的问题 |
+| `inline` | 贴图内嵌为 data URL，不经 tauri:// 协议加载 | 加上它能显示 → 自定义协议的问题 |
 
 可执行文件的名字以 `ls /Applications/MeimeiCat.app/Contents/MacOS/` 为准。每次的结果和日志里的「诊断开关」一行一起发给 Claude。
 

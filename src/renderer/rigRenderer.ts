@@ -37,6 +37,11 @@ const pngs = import.meta.glob<string>('../../assets/pet/skins/*/parts/*.png', {
   query: '?url',
   import: 'default',
 });
+// 诊断开关 inline（T001-28）：贴图以 data URL 内嵌（按需加载的独立 chunk），不经过 tauri:// 自定义协议
+const inlinePngs = import.meta.glob<string>('../../assets/pet/skins/*/parts/*.png', {
+  query: '?inline',
+  import: 'default',
+});
 
 /** 打包进来的形象目录（skin.json 原始内容），供 SkinRegistry 使用 */
 export function bundledSkins(): unknown[] {
@@ -85,7 +90,11 @@ export class RigRenderer implements PetRenderer {
   }
 
   /** 加载一套形象；找不到或数据不合法时抛错（调用方回退到占位形象） */
-  static async load(skinId: string): Promise<RigRenderer> {
+  static async load(
+    skinId: string,
+    opts: { mipmaps?: boolean; inline?: boolean } = {},
+  ): Promise<RigRenderer> {
+    const mipmaps = opts.mipmaps ?? true;
     const dir = `../../assets/pet/skins/${skinId}`;
     const rigDoc = docs[`${dir}/rig.json`] as RigDoc | undefined;
     const partsDoc = docs[`${dir}/parts.json`] as PartsDoc | undefined;
@@ -94,17 +103,35 @@ export class RigRenderer implements PetRenderer {
     const textures = new Map<string, Texture>();
     await Promise.all(
       rig.parts.map(async (part) => {
-        const url = pngs[`${dir}/${part.file}`];
+        const key = `${dir}/${part.file}`;
+        const url = opts.inline ? await inlinePngs[key]?.() : pngs[key];
         if (!url) throw new Error(`形象 ${skinId} 缺少 ${part.file}`);
         const tex = await Assets.load<Texture>(url);
-        // 母版按约 0.4 倍缩小显示：开 mipmap，缩小时不闪烁、不起锯齿
-        tex.source.autoGenerateMipmaps = true;
+        // 母版按约 0.4 倍缩小显示：开 mipmap，缩小时不闪烁、不起锯齿（诊断开关 nomip 可关闭，T001-28）
         tex.source.scaleMode = 'linear';
-        tex.source.updateMipmaps();
+        if (mipmaps) {
+          tex.source.autoGenerateMipmaps = true;
+          tex.source.updateMipmaps();
+        }
         textures.set(part.id, tex);
       }),
     );
     return new RigRenderer(rig, textures);
+  }
+
+  /** 诊断（T001-28）：某个部件贴图的原始图像资源和尺寸 */
+  textureInfo(
+    id: string,
+  ): { resource: unknown; width: number; height: number; mipmaps: boolean } | null {
+    const sprite = this.nodes.get(id)?.node.children[0] as Sprite | undefined;
+    if (!sprite) return null;
+    const src = sprite.texture.source;
+    return {
+      resource: src.resource,
+      width: src.pixelWidth,
+      height: src.pixelHeight,
+      mipmaps: src.autoGenerateMipmaps,
+    };
   }
 
   setScale(s: number): void {

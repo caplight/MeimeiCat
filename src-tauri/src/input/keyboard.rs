@@ -197,14 +197,17 @@ pub fn start(app: &AppHandle, label: &'static str) {
     if STARTED.swap(true, Ordering::SeqCst) {
         return;
     }
+    // 只监听键盘（不要每次鼠标移动都回调到主线程）；必须在 rdev::listen 之前设置
+    #[cfg(target_os = "macos")]
+    crate::platform::macos::rdev_keyboard_only();
     let handle = app.clone();
     let spawned = std::thread::Builder::new()
         .name("keyboard-listener".into())
         .spawn(move || {
-            // rdev 在 macOS 上会在回调里查询键盘布局（TIS），这些 API 必须在主线程调用；
-            // 声明当前不是主线程后，rdev 会把它们派发到主队列（research/06、PLAN-003 §1）
-            #[cfg(target_os = "macos")]
-            rdev::set_is_main_thread(false);
+            // 注意（T003-14，2026-11-30 macOS 实机闪退）：rdev 在 macOS 上把事件源挂到**主线程**的
+            // run loop（CFRunLoopGetMain），回调本来就在主线程执行。若再调用 set_is_main_thread(false)，
+            // rdev 会在主线程上对主队列 dispatch_sync，libdispatch 判定死锁并终止进程——一按键就闪退。
+            // 所以这里保持 rdev 默认值（在当前线程即主线程上直接查询键盘布局）。
             set_status(KeyboardStatus::Ok);
             crate::shell::refresh_menu(&handle);
             let emitter = handle.clone();

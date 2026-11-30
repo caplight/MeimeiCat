@@ -15,4 +15,5 @@
 - [ ] T003-11 [P] Windows 管理员前台检测（REQ-F2-023，Should）
 - [x] T003-12 CI 静态检查：禁止记录键值（`tools/ci/checks.ts` 扫描 `src-tauri/src/input/**`）
 - [ ] T003-13 回放测试：`replay/typing-burst.json` 的快照
+- [ ] T003-14 macOS 一按键就闪退（2026-11-30 需求方实机，已授予输入监控）：rdev 把事件源挂在主线程 run loop，回调本就在主线程；我们调用的 `set_is_main_thread(false)` 让它在主线程对主队列 `dispatch_sync`，libdispatch 判死锁终止进程 → 去掉该调用，并设置 `KEYBOARD_ONLY` 只监听键盘。⏳ 等 macOS 实机确认
 - [ ] T003-14 人工验收：Windows（Claude 自测，含管理员窗口场景）；macOS 授权流程（👤 需求方）

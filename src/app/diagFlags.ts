@@ -8,6 +8,9 @@
  *   noclick   不开启点击穿透
  *   devtools  打开网页检查器（Rust 端处理）
  *   polyfill  改用 pixi.js/unsafe-eval 静态着色器同步（对照验证 T001-28，ADR-0009）
+ *   nomip     形象贴图不生成 mipmap
+ *   bitmap    贴图改用 createImageBitmap 解码
+ *   inline    贴图以 data URL 内嵌，不经过 tauri:// 自定义协议
  */
 export const DIAG_FLAGS = [
   'dom',
@@ -17,6 +20,9 @@ export const DIAG_FLAGS = [
   'noclick',
   'devtools',
   'polyfill',
+  'nomip',
+  'bitmap',
+  'inline',
 ] as const;
 export type DiagFlag = (typeof DIAG_FLAGS)[number];
 
