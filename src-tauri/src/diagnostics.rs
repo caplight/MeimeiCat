@@ -10,7 +10,9 @@ use std::io::Write;
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use tauri::{AppHandle, Manager};
+use std::time::Duration;
+
+use tauri::{AppHandle, Manager, WindowEvent};
 
 const FILE_NAME: &str = "meimei.log";
 /// 单个日志文件上限；超过后轮换
@@ -59,6 +61,52 @@ pub fn log_frontend_error(app: AppHandle, message: String) {
     log(&app, "frontend", &message);
 }
 
+/// 前端上报运行状态（启动后的心跳：页面可见性、渲染器、帧率等；不含按键）
+#[tauri::command]
+pub fn log_frontend_info(app: AppHandle, message: String) {
+    log(&app, "frontend-info", &message);
+}
+
+/// 值得记录的窗口事件（移动、尺寸变化太频繁，不记）
+pub fn describe_event(e: &WindowEvent) -> Option<String> {
+    match e {
+        WindowEvent::Focused(f) => Some(format!("焦点 {f}")),
+        WindowEvent::ScaleFactorChanged { scale_factor, .. } => {
+            Some(format!("缩放变为 {scale_factor}"))
+        }
+        WindowEvent::CloseRequested { .. } => Some("请求关闭".into()),
+        WindowEvent::Destroyed => Some("已销毁".into()),
+        _ => None,
+    }
+}
+
+/// 启动后第 1、3、10 秒记录窗口状态：用来区分「窗口被系统藏起来了」和「窗口还在但画面空了」
+pub fn watch_window(app: AppHandle, label: &'static str) {
+    std::thread::spawn(move || {
+        let mut elapsed = 0;
+        for at in [1u64, 3, 10] {
+            std::thread::sleep(Duration::from_secs(at - elapsed));
+            elapsed = at;
+            let Some(win) = app.get_webview_window(label) else {
+                log(&app, "watch", &format!("{at}s：窗口不存在"));
+                return;
+            };
+            log(
+                &app,
+                "watch",
+                &format!(
+                    "{at}s：可见 {:?}，最小化 {:?}，焦点 {:?}，位置 {:?}，尺寸 {:?}",
+                    win.is_visible().ok(),
+                    win.is_minimized().ok(),
+                    win.is_focused().ok(),
+                    win.outer_position().ok(),
+                    win.outer_size().ok()
+                ),
+            );
+        }
+    });
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -68,6 +116,22 @@ mod tests {
         assert_eq!(
             format_entry(42, "shell", "窗口已显示"),
             "[42] [shell] 窗口已显示\n"
+        );
+    }
+
+    #[test]
+    fn only_notable_window_events_are_described() {
+        assert_eq!(
+            describe_event(&WindowEvent::Focused(true)),
+            Some("焦点 true".into())
+        );
+        assert_eq!(
+            describe_event(&WindowEvent::Destroyed),
+            Some("已销毁".into())
+        );
+        assert_eq!(
+            describe_event(&WindowEvent::Moved(tauri::PhysicalPosition::new(1, 2))),
+            None
         );
     }
 

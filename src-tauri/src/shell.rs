@@ -180,7 +180,11 @@ pub fn setup(app: &AppHandle, window_label: &'static str) -> tauri::Result<()> {
             if let WindowEvent::Moved(_) = e {
                 on_moved(&handle);
             }
+            if let Some(text) = crate::diagnostics::describe_event(e) {
+                crate::diagnostics::log(&handle, "window", &text);
+            }
         });
+        crate::diagnostics::watch_window(app.clone(), window_label);
     }
 
     TrayIconBuilder::with_id(TRAY_ID)

@@ -28,7 +28,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             window::set_click_through,
             shell::get_settings,
-            diagnostics::log_frontend_error
+            diagnostics::log_frontend_error,
+            diagnostics::log_frontend_info
         ])
         .setup(|app| {
             shell::setup(app.handle(), MAIN_WINDOW)?;

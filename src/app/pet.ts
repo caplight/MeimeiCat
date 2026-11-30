@@ -18,6 +18,7 @@ import { PlaceholderRenderer } from '../renderer/placeholderRenderer';
 import type { PetRenderer } from '../renderer/petRenderer';
 import { bundledSkins, RigRenderer } from '../renderer/rigRenderer';
 import { parseSkin, PLACEHOLDER_SKIN, SkinRegistry } from '../rig/skinRegistry';
+import { formatHeartbeat, HEARTBEAT_SCHEDULE_MS } from './heartbeat';
 
 /** 经 Rust 命令切换穿透：Windows 上会在 tao 重算样式后重新隐藏 Alt-Tab（REQ-SHELL-004） */
 const setClickThrough = (ignore: boolean) => invoke<void>('set_click_through', { ignore });
@@ -42,6 +43,11 @@ export async function startPet(root: HTMLElement): Promise<void> {
     resolution: window.devicePixelRatio,
   });
   root.appendChild(app.canvas);
+  let contextLost = false;
+  app.canvas.addEventListener('webglcontextlost', () => {
+    contextLost = true;
+    void invoke('log_frontend_error', { message: 'WebGL 上下文丢失' }).catch(() => undefined);
+  });
 
   let renderer: PetRenderer = new PlaceholderRenderer();
   app.stage.addChild(renderer.root);
@@ -131,7 +137,10 @@ export async function startPet(root: HTMLElement): Promise<void> {
     window.addEventListener(type, () => (buttonsDown = false));
   }
 
+  let frames = 0;
+  let lastMode = '';
   app.ticker.add(() => {
+    frames += 1;
     const now = performance.now();
     const out = brain.tick(now, {
       pointer: latest,
@@ -149,6 +158,7 @@ export async function startPet(root: HTMLElement): Promise<void> {
       if (effect.fps === 0) app.ticker.stop();
       else app.ticker.maxFPS = effect.fps;
     }
+    lastMode = out.mode;
     renderer.apply(out.params, out.particles, now);
 
     if (latest) {
@@ -161,4 +171,28 @@ export async function startPet(root: HTMLElement): Promise<void> {
       hud.text = `状态: ${out.mode}  穿透: ${policy.clickThrough ? '是' : '否'}  yaw ${out.params.headYaw.toFixed(2)}  pitch ${out.params.headPitch.toFixed(2)}`;
     }
   });
+
+  // 诊断心跳（T001-28）：前 30 秒定时记录运行状态（不含按键）
+  const started = performance.now();
+  for (const at of HEARTBEAT_SCHEDULE_MS) {
+    setTimeout(() => {
+      const message = formatHeartbeat({
+        t: performance.now() - started,
+        visibility: document.visibilityState,
+        focused: document.hasFocus(),
+        renderer: app.renderer.name,
+        canvas: [app.canvas.width, app.canvas.height],
+        css: [window.innerWidth, window.innerHeight],
+        dpr: window.devicePixelRatio,
+        tickerStarted: app.ticker.started,
+        fps: app.ticker.FPS,
+        frames,
+        mode: lastMode,
+        skin: skinId,
+        clickThrough: policy.clickThrough,
+        contextLost,
+      });
+      void invoke('log_frontend_info', { message }).catch(() => undefined);
+    }, at);
+  }
 }
