@@ -32,13 +32,9 @@ const docs = import.meta.glob<unknown>('../../assets/pet/skins/*/*.json', {
   eager: true,
   import: 'default',
 });
+// 部件 PNG 以 data URL 内嵌（每张一个按需加载的 chunk，切换到该形象时才加载）。
+// 不用 tauri:// 自定义协议的文件 URL：macOS WebKit 把它当跨源图片，上传到 GPU 后全透明（T001-28）
 const pngs = import.meta.glob<string>('../../assets/pet/skins/*/parts/*.png', {
-  eager: true,
-  query: '?url',
-  import: 'default',
-});
-// 诊断开关 inline（T001-28）：贴图以 data URL 内嵌（按需加载的独立 chunk），不经过 tauri:// 自定义协议
-const inlinePngs = import.meta.glob<string>('../../assets/pet/skins/*/parts/*.png', {
   query: '?inline',
   import: 'default',
 });
@@ -90,10 +86,7 @@ export class RigRenderer implements PetRenderer {
   }
 
   /** 加载一套形象；找不到或数据不合法时抛错（调用方回退到占位形象） */
-  static async load(
-    skinId: string,
-    opts: { mipmaps?: boolean; inline?: boolean } = {},
-  ): Promise<RigRenderer> {
+  static async load(skinId: string, opts: { mipmaps?: boolean } = {}): Promise<RigRenderer> {
     const mipmaps = opts.mipmaps ?? true;
     const dir = `../../assets/pet/skins/${skinId}`;
     const rigDoc = docs[`${dir}/rig.json`] as RigDoc | undefined;
@@ -104,7 +97,7 @@ export class RigRenderer implements PetRenderer {
     await Promise.all(
       rig.parts.map(async (part) => {
         const key = `${dir}/${part.file}`;
-        const url = opts.inline ? await inlinePngs[key]?.() : pngs[key];
+        const url = await pngs[key]?.();
         if (!url) throw new Error(`形象 ${skinId} 缺少 ${part.file}`);
         const tex = await Assets.load<Texture>(url);
         // 母版按约 0.4 倍缩小显示：开 mipmap，缩小时不闪烁、不起锯齿（诊断开关 nomip 可关闭，T001-28）

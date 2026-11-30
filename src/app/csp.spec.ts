@@ -35,3 +35,11 @@ describe('CSP 与 Pixi（ADR-0009）', () => {
     expect(main).not.toMatch(/^import 'pixi\.js\/unsafe-eval'/m);
   });
 });
+
+describe('形象贴图加载方式（T001-28）', () => {
+  it('T001-28 部件 PNG 以 data URL 内嵌加载，不经 tauri:// 自定义协议（macOS WebKit 会把它当跨源，上传 GPU 后全透明）', () => {
+    const src = readFileSync(join(ROOT, 'src/renderer/rigRenderer.ts'), 'utf-8');
+    expect(src).toContain("query: '?inline'");
+    expect(src).not.toContain("query: '?url'");
+  });
+});

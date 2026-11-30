@@ -140,7 +140,6 @@ export async function startPet(root: HTMLElement): Promise<void> {
       } else {
         const rig = await RigRenderer.load(id, {
           mipmaps: !diag.has('nomip'),
-          inline: diag.has('inline'),
         });
         probeTexture(rig, id);
         next = rig;

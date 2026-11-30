@@ -36,3 +36,4 @@
 - `SkinRegistry` 在 `src/rig/skinRegistry.ts`；占位形象永远可用，未知形象回退到它。
 - 按 clarifications A-8，**制作中的形象也列在菜单里**并标注「（制作中）」，方便需求方在桌面上做 Gate 3；Rust 菜单列表由测试 `skins_match_bundled_skin_json` 保证与 `skin.json` 一致。
 - 切换时的交叉淡化（第 5 点）暂未实现：新形象加载完成后直接替换旧的。
+- **部件 PNG 以 data URL 内嵌**（Vite `?inline`，每张一个按需加载的 chunk）。不能用 `tauri://` 文件 URL：macOS WebKit 把它当跨源图片，上传到 GPU 后全透明（T001-28）。
