@@ -7,8 +7,17 @@
  *   opaque    画布不透明（白底）
  *   noclick   不开启点击穿透
  *   devtools  打开网页检查器（Rust 端处理）
+ *   polyfill  改用 pixi.js/unsafe-eval 静态着色器同步（对照验证 T001-28，ADR-0009）
  */
-export const DIAG_FLAGS = ['dom', 'canvas', 'preserve', 'opaque', 'noclick', 'devtools'] as const;
+export const DIAG_FLAGS = [
+  'dom',
+  'canvas',
+  'preserve',
+  'opaque',
+  'noclick',
+  'devtools',
+  'polyfill',
+] as const;
 export type DiagFlag = (typeof DIAG_FLAGS)[number];
 
 export function parseDiagFlags(raw: unknown): ReadonlySet<DiagFlag> {

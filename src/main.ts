@@ -1,7 +1,6 @@
 // 应用入口：装配并启动桌宠（app 层）。Phase 0 的 spike 结论见 docs/research/06-phase0-spike.md。
-// 必须最先引入：Pixi v8 默认用 new Function 生成着色器同步代码，而正式版的 CSP 不允许 unsafe-eval，
-// 不引入这个模块，渲染器初始化就会抛错、窗口一片透明（T001-27，macOS 上「看不到煤煤」）
-import 'pixi.js/unsafe-eval';
+// Pixi v8 用 new Function 生成着色器同步代码，所以 CSP 的 script-src 放开了 'unsafe-eval'（ADR-0009）。
+// 不用 pixi.js/unsafe-eval 静态替代：它在 macOS WebKit 上只画得出第一帧（T001-28）
 import { invoke } from '@tauri-apps/api/core';
 import { startPet } from './app/pet';
 

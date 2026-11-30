@@ -1,24 +1,37 @@
 /**
- * T001-27 回归测试：正式版启用 CSP（不允许 unsafe-eval），Pixi v8 必须先引入 pixi.js/unsafe-eval，
- * 否则渲染器初始化抛错、窗口一片透明（macOS 正式包上「看不到煤煤」，Windows 正式版同样复现）。
+ * T001-27/28 回归测试（ADR-0009）：
+ * - pixi.js/unsafe-eval 的静态着色器同步在 macOS WebKit 上只画得出第一帧（「闪一下就不见」），
+ *   所以不再默认引入，改为 CSP 只对脚本放开 'unsafe-eval'；
+ * - CSP 仍然不允许任何远程来源。
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = join(__dirname, '../..');
+const csp = (
+  JSON.parse(readFileSync(join(ROOT, 'src-tauri/tauri.conf.json'), 'utf-8')) as {
+    app: { security: { csp: string } };
+  }
+).app.security.csp;
+const directive = (name: string) =>
+  csp
+    .split(';')
+    .map((d) => d.trim())
+    .find((d) => d.startsWith(`${name} `)) ?? '';
 
-describe('CSP 与 Pixi', () => {
-  it('T001-27 CSP 不放开 unsafe-eval', () => {
-    const conf = JSON.parse(readFileSync(join(ROOT, 'src-tauri/tauri.conf.json'), 'utf-8')) as {
-      app: { security: { csp: string } };
-    };
-    expect(conf.app.security.csp).not.toContain('unsafe-eval');
+describe('CSP 与 Pixi（ADR-0009）', () => {
+  it("T001-28 script-src 只放开 'unsafe-eval'，仍然只允许本地脚本", () => {
+    expect(directive('script-src')).toBe("script-src 'self' 'unsafe-eval'");
   });
 
-  it('T001-27 入口的第一条 import 是 pixi.js/unsafe-eval', () => {
-    const src = readFileSync(join(ROOT, 'src/main.ts'), 'utf-8');
-    const firstImport = src.split('\n').find((l) => l.startsWith('import '));
-    expect(firstImport).toBe("import 'pixi.js/unsafe-eval';");
+  it('T001-28 不允许任何远程来源（只有本地 IPC）', () => {
+    const remote = csp.match(/https?:\/\/[^\s;]+/g) ?? [];
+    expect(remote).toEqual(['http://ipc.localhost']);
+  });
+
+  it('T001-28 入口不再静态引入 pixi.js/unsafe-eval（只在诊断开关 polyfill 下动态加载）', () => {
+    const main = readFileSync(join(ROOT, 'src/main.ts'), 'utf-8');
+    expect(main).not.toMatch(/^import 'pixi\.js\/unsafe-eval'/m);
   });
 });

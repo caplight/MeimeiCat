@@ -53,6 +53,7 @@ export async function startPet(root: HTMLElement): Promise<void> {
       'position:fixed;left:8px;top:8px;width:120px;height:60px;background:rgba(220,0,0,.8);color:#fff;font:14px sans-serif;z-index:10';
     document.body.appendChild(box);
   }
+  if (diag.has('polyfill')) await import('pixi.js/unsafe-eval');
   const app = new Application();
   await app.init({
     backgroundAlpha: diag.has('opaque') ? 1 : 0,
