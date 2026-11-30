@@ -20,6 +20,7 @@ import { bundledSkins, RigRenderer } from '../renderer/rigRenderer';
 import { parseSkin, PLACEHOLDER_SKIN, SkinRegistry } from '../rig/skinRegistry';
 import { formatHeartbeat, HEARTBEAT_SCHEDULE_MS } from './heartbeat';
 import { parseDiagFlags } from './diagFlags';
+import { decodeDataUrl, opaqueStats } from './snapshot';
 
 /** 经 Rust 命令切换穿透：Windows 上会在 tao 重算样式后重新隐藏 Alt-Tab（REQ-SHELL-004） */
 let noClickThrough = false; // 诊断开关 noclick（T001-28）
@@ -235,4 +236,47 @@ export async function startPet(root: HTMLElement): Promise<void> {
       void invoke('log_frontend_info', { message: scene }).catch(() => undefined);
     }, at);
   }
+
+  // 诊断截图（T001-28）：判断「Pixi 有没有把煤煤画进画布」。
+  // stage：把场景单独渲染一遍；canvas：在一帧刚渲染完时读回屏幕上那个画布的实际像素
+  const info = (message: string) =>
+    void invoke('log_frontend_info', { message }).catch(() => undefined);
+  const savePng = (name: string, url: string) => {
+    const base64 = decodeDataUrl(url);
+    if (base64) void invoke('save_diag_png', { name, base64 }).catch(() => undefined);
+  };
+  const snapshot = async (tag: string) => {
+    try {
+      const { pixels, width, height } = app.renderer.extract.pixels(app.stage);
+      const st = opaqueStats(pixels, width, height);
+      info(
+        `截图 ${tag} stage：${width}×${height} 不透明 ${st.opaque}/${st.total} 外接框 ${JSON.stringify(st.box)}`,
+      );
+      savePng(`stage-${tag}.png`, await app.renderer.extract.base64(app.stage));
+    } catch (err) {
+      info(`截图 ${tag} stage 失败：${String(err)}`);
+    }
+    const hook = {
+      postrender: () => {
+        app.renderer.runners.postrender.remove(hook);
+        try {
+          const c = document.createElement('canvas');
+          c.width = app.canvas.width;
+          c.height = app.canvas.height;
+          const ctx = c.getContext('2d')!;
+          ctx.drawImage(app.canvas, 0, 0);
+          const st = opaqueStats(ctx.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
+          info(
+            `截图 ${tag} canvas：${c.width}×${c.height} 不透明 ${st.opaque}/${st.total} 外接框 ${JSON.stringify(st.box)}`,
+          );
+          savePng(`canvas-${tag}.png`, c.toDataURL('image/png'));
+        } catch (err) {
+          info(`截图 ${tag} canvas 失败：${String(err)}`);
+        }
+      },
+    };
+    app.renderer.runners.postrender.add(hook);
+  };
+  setTimeout(() => void snapshot('2s'), 2000);
+  setTimeout(() => void snapshot('10s'), 10_000);
 }

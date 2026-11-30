@@ -67,6 +67,62 @@ pub fn log_frontend_info(app: AppHandle, message: String) {
     log(&app, "frontend-info", &message);
 }
 
+/// 诊断截图允许的文件名（白名单，防止写到任意路径）
+const SNAPSHOT_NAMES: [&str; 4] = [
+    "stage-2s.png",
+    "canvas-2s.png",
+    "stage-10s.png",
+    "canvas-10s.png",
+];
+
+/// 标准 base64 解码（不引入新依赖）；非法字符返回 None
+pub fn decode_base64(input: &str) -> Option<Vec<u8>> {
+    fn val(c: u8) -> Option<u32> {
+        match c {
+            b'A'..=b'Z' => Some(u32::from(c - b'A')),
+            b'a'..=b'z' => Some(u32::from(c - b'a') + 26),
+            b'0'..=b'9' => Some(u32::from(c - b'0') + 52),
+            b'+' => Some(62),
+            b'/' => Some(63),
+            _ => None,
+        }
+    }
+    let bytes: Vec<u8> = input.bytes().filter(|b| !b.is_ascii_whitespace()).collect();
+    let trimmed = bytes
+        .iter()
+        .rposition(|&b| b != b'=')
+        .map_or(&bytes[..0], |i| &bytes[..=i]);
+    let mut out = Vec::with_capacity(trimmed.len() * 3 / 4);
+    for chunk in trimmed.chunks(4) {
+        let mut acc = 0u32;
+        for (i, &c) in chunk.iter().enumerate() {
+            acc |= val(c)? << (18 - 6 * i);
+        }
+        let n = match chunk.len() {
+            4 => 3,
+            3 => 2,
+            2 => 1,
+            _ => return None,
+        };
+        out.extend_from_slice(&acc.to_be_bytes()[1..=n]);
+    }
+    Some(out)
+}
+
+/// 前端把画布截图（PNG 的 base64）存进日志目录，用来判断「画布里到底有没有煤煤」
+#[tauri::command]
+pub fn save_diag_png(app: AppHandle, name: String, base64: String) {
+    if !SNAPSHOT_NAMES.contains(&name.as_str()) {
+        return;
+    }
+    let (Ok(dir), Some(bytes)) = (app.path().app_log_dir(), decode_base64(&base64)) else {
+        return;
+    };
+    if fs::create_dir_all(&dir).is_ok() && fs::write(dir.join(&name), bytes).is_ok() {
+        log(&app, "diag", &format!("已保存截图 {name}"));
+    }
+}
+
 /// 诊断实验开关（T001-28）：环境变量 `MEIMEI_DIAG`，例如 `dom,canvas`。前端按白名单解析
 #[tauri::command]
 pub fn get_diag_flags() -> Option<String> {
@@ -153,6 +209,15 @@ mod tests {
             describe_event(&WindowEvent::Moved(tauri::PhysicalPosition::new(1, 2))),
             None
         );
+    }
+
+    #[test]
+    fn base64_decodes_standard_input() {
+        assert_eq!(decode_base64("QUJD").as_deref(), Some(&b"ABC"[..]));
+        assert_eq!(decode_base64("QUI=").as_deref(), Some(&b"AB"[..]));
+        assert_eq!(decode_base64("QQ==").as_deref(), Some(&b"A"[..]));
+        assert_eq!(decode_base64("").as_deref(), Some(&b""[..]));
+        assert_eq!(decode_base64("Q!=="), None);
     }
 
     #[test]

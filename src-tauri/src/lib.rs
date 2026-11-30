@@ -30,7 +30,8 @@ pub fn run() {
             shell::get_settings,
             diagnostics::log_frontend_error,
             diagnostics::log_frontend_info,
-            diagnostics::get_diag_flags
+            diagnostics::get_diag_flags,
+            diagnostics::save_diag_png
         ])
         .setup(|app| {
             shell::setup(app.handle(), MAIN_WINDOW)?;
