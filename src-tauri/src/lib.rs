@@ -29,12 +29,14 @@ pub fn run() {
             window::set_click_through,
             shell::get_settings,
             diagnostics::log_frontend_error,
-            diagnostics::log_frontend_info
+            diagnostics::log_frontend_info,
+            diagnostics::get_diag_flags
         ])
         .setup(|app| {
             shell::setup(app.handle(), MAIN_WINDOW)?;
             input::keyboard::start(app.handle(), MAIN_WINDOW);
             cursor::spawn(app.handle().clone(), MAIN_WINDOW, CURSOR_POLL_INTERVAL);
+            diagnostics::maybe_open_devtools(app.handle(), MAIN_WINDOW);
             Ok(())
         })
         .run(tauri::generate_context!())

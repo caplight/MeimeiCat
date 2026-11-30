@@ -67,6 +67,26 @@ pub fn log_frontend_info(app: AppHandle, message: String) {
     log(&app, "frontend-info", &message);
 }
 
+/// 诊断实验开关（T001-28）：环境变量 `MEIMEI_DIAG`，例如 `dom,canvas`。前端按白名单解析
+#[tauri::command]
+pub fn get_diag_flags() -> Option<String> {
+    std::env::var("MEIMEI_DIAG").ok()
+}
+
+/// 开关里有 `devtools` 时打开网页检查器（排查 macOS 合成问题用）
+pub fn maybe_open_devtools(app: &AppHandle, label: &str) {
+    let wants = std::env::var("MEIMEI_DIAG")
+        .map(|v| {
+            v.split(',')
+                .any(|f| f.trim().eq_ignore_ascii_case("devtools"))
+        })
+        .unwrap_or(false);
+    if wants && let Some(win) = app.get_webview_window(label) {
+        win.open_devtools();
+        log(app, "diag", "已打开网页检查器");
+    }
+}
+
 /// 值得记录的窗口事件（移动、尺寸变化太频繁，不记）
 pub fn describe_event(e: &WindowEvent) -> Option<String> {
     match e {

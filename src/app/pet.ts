@@ -19,9 +19,12 @@ import type { PetRenderer } from '../renderer/petRenderer';
 import { bundledSkins, RigRenderer } from '../renderer/rigRenderer';
 import { parseSkin, PLACEHOLDER_SKIN, SkinRegistry } from '../rig/skinRegistry';
 import { formatHeartbeat, HEARTBEAT_SCHEDULE_MS } from './heartbeat';
+import { parseDiagFlags } from './diagFlags';
 
 /** 经 Rust 命令切换穿透：Windows 上会在 tao 重算样式后重新隐藏 Alt-Tab（REQ-SHELL-004） */
-const setClickThrough = (ignore: boolean) => invoke<void>('set_click_through', { ignore });
+let noClickThrough = false; // 诊断开关 noclick（T001-28）
+const setClickThrough = (ignore: boolean) =>
+  noClickThrough ? Promise.resolve() : invoke<void>('set_click_through', { ignore });
 
 /** 与 src-tauri/src/shell.rs 的 SettingsSnapshot 对应 */
 interface SettingsSnapshot {
@@ -34,13 +37,31 @@ interface SettingsSnapshot {
 
 export async function startPet(root: HTMLElement): Promise<void> {
   const win = getCurrentWebviewWindow();
+  // 诊断实验开关（T001-28，环境变量 MEIMEI_DIAG；平时为空）
+  const diag = parseDiagFlags(await invoke<string | null>('get_diag_flags').catch(() => null));
+  noClickThrough = diag.has('noclick');
+  if (diag.size > 0) {
+    void invoke('log_frontend_info', { message: `诊断开关：${[...diag].join(',')}` }).catch(
+      () => undefined,
+    );
+  }
+  if (diag.has('dom')) {
+    const box = document.createElement('div');
+    box.textContent = 'DOM 可见';
+    box.style.cssText =
+      'position:fixed;left:8px;top:8px;width:120px;height:60px;background:rgba(220,0,0,.8);color:#fff;font:14px sans-serif;z-index:10';
+    document.body.appendChild(box);
+  }
   const app = new Application();
   await app.init({
-    backgroundAlpha: 0,
+    backgroundAlpha: diag.has('opaque') ? 1 : 0,
+    background: 0xffffff,
     resizeTo: window,
     antialias: true,
     autoDensity: true,
     resolution: window.devicePixelRatio,
+    preserveDrawingBuffer: diag.has('preserve'),
+    ...(diag.has('canvas') ? { preference: 'canvas' as const } : {}),
   });
   root.appendChild(app.canvas);
   let contextLost = false;

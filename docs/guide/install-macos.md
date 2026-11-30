@@ -54,3 +54,23 @@ open ~/Library/Logs/com.caplight.meimeicat/
 
 > 2026-11-29 修复：0.1.0 早期的测试包在 macOS（以及 Windows 正式版）上窗口一片透明，原因是 Pixi 需要 `unsafe-eval` 而 CSP 不允许（T001-27）。请使用该日期之后 `art/a-soft` 或 `main` 分支的测试包。
 
+## 排查「程序在画、屏幕上看不到」：诊断实验开关（T001-28）
+
+用环境变量 `MEIMEI_DIAG` 从终端启动（可以用逗号组合多个开关），每次试完退出煤煤再试下一个：
+
+```bash
+pkill -f MeimeiCat.app
+MEIMEI_DIAG=dom /Applications/MeimeiCat.app/Contents/MacOS/MeimeiCat
+```
+
+| 开关 | 作用 | 看到什么说明什么 |
+| --- | --- | --- |
+| `dom` | 左上角画一个红色方块「DOM 可见」（不经过 WebGL） | 红块能看到 → 网页能上屏，问题在 WebGL 画布；也看不到 → 整个网页都没上屏 |
+| `canvas` | Pixi 改用 Canvas 2D 渲染 | 能看到煤煤 → WebGL 合成的问题 |
+| `preserve` | WebGL 保留绘图缓冲 | 能看到 → WebKit 提前取画布纹理的问题 |
+| `opaque` | 画布用不透明白底 | 能看到白底 → 透明合成的问题 |
+| `noclick` | 不开启点击穿透 | 能看到 → 和「忽略鼠标事件」有关 |
+| `devtools` | 打开网页检查器 | 需要时用 |
+
+可执行文件的名字以 `ls /Applications/MeimeiCat.app/Contents/MacOS/` 为准。每次的结果和日志里的「诊断开关」一行一起发给 Claude。
+

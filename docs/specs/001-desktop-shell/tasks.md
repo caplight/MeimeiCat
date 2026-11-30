@@ -29,7 +29,7 @@
 - [ ] T001-23 DPI 变化与跨屏 · REQ-SHELL-008
 - [x] T001-25 「形象」子菜单：就绪列表上报、`SetSkin`、回退规则 · REQ-SHELL-019 — `src/rig/skinRegistry.ts`（回退到占位形象）；Rust 菜单列出占位形象和 A 套（制作中），`skins_match_bundled_skin_json` 保证与 `assets/pet/skins/*/skin.json` 一致；加载失败回退占位形象。切换时的交叉淡化（ADR-0008 §5）未做，目前直接替换
 - [x] T001-27 正式版窗口一片透明（需求方在 macOS 正式包上「看不到煤煤」，2026-11-29；Windows 正式版同样复现）：Pixi v8 渲染器初始化需要 `unsafe-eval`，而 CSP 不允许 → 入口最先引入 `pixi.js/unsafe-eval`；回归测试 `src/app/csp.spec.ts`。另加诊断日志 `src-tauri/src/diagnostics.rs`：启动时记录窗口几何和显示器信息，正式版前端异常也写入日志（不含按键）
-- [ ] T001-28 macOS 正式包「闪一下就不见」（2026-11-30，修复 T001-27 之后；启动日志显示窗口位置正常、前端无异常）→ 🟨 已加更细的诊断：Rust 启动后 1/3/10 s 记录窗口可见性和位置、记录焦点/缩放/关闭事件；前端前 30 s 每 2 s 记录页面可见性、渲染器、画布尺寸、帧率、状态（`src/app/heartbeat.ts`），并监听 WebGL 上下文丢失。等需求方发回新日志定位
+- [ ] T001-28 macOS 正式包「闪一下就不见」（2026-11-30，修复 T001-27 之后；启动日志显示窗口位置正常、前端无异常）→ 🟨 已加更细的诊断：Rust 启动后 1/3/10 s 记录窗口可见性和位置、记录焦点/缩放/关闭事件；前端前 30 s 每 2 s 记录页面可见性、渲染器、画布尺寸、帧率、状态（`src/app/heartbeat.ts`），并监听 WebGL 上下文丢失。2026-11-30 新日志：窗口一直可见、位置不变，前端 60 fps 在画（WebGL、页面可见、无上下文丢失）→ 程序在画但没上屏，是 macOS 合成层的问题。加诊断实验开关 `MEIMEI_DIAG`（dom/canvas/preserve/opaque/noclick/devtools，`src/app/diagFlags.ts`；正式版启用 tauri `devtools` 特性），步骤见 install-macos.md，等需求方逐个试
 - [ ] T001-29 启动初期帧率未受 60 fps 上限约束（Windows 正式版日志里 fps 82–164）：frameCap 只在状态切换时下发，初始状态没有设置 `maxFPS`
 - [ ] T001-26 【待观察】WebGL 上下文丢失：2026-11-29 需求方重启电脑后启动的实例，在几次大的热重载后整块画布空白（重新启动后恢复）。原因未确认；已加开发错误浮层，复现后再决定是否监听 `webglcontextlost` 并自动重载
 - [ ] T001-24 人工验收：Windows（Claude 自测）和 macOS（👤 需求方），记录写入 checklist
